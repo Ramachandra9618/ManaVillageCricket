@@ -116,7 +116,7 @@ class FakeBackend {
           });
         }
         if (!pinSet || body['pin'] != pin) {
-          return json(401, {'statusCode': 401, 'code': 'INVALID_CREDENTIALS', 'message': 'Mobile number or PIN is incorrect. New here, or no PIN yet? Continue with OTP.'});
+          return json(401, {'statusCode': 401, 'code': 'INVALID_CREDENTIALS', 'message': 'Mobile number or PIN is incorrect. New here? Create an account. Forgot your PIN? Ask your village admin.'});
         }
         signedIn = true;
         return json(200, tokens(user));
@@ -270,7 +270,7 @@ void main() {
       await tester.enterText(find.byKey(const Key('pinField')), '1357');
       await tester.tap(find.widgetWithText(FilledButton, 'Log in'));
       await tester.pumpAndSettle();
-      expect(find.text('Mobile number or PIN is incorrect. New here, or no PIN yet? Continue with OTP.'), findsOneWidget);
+      expect(find.text('Mobile number or PIN is incorrect. New here? Create an account. Forgot your PIN? Ask your village admin.'), findsOneWidget);
       expect(fieldText(tester, 'pinField'), isEmpty);
       expect(find.byKey(const Key('useOtpButton')), findsNothing);
     });

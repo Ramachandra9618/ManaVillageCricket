@@ -1,0 +1,41 @@
+name: Android APK
+
+# Builds the app for the live servers and publishes it as a GitHub release.
+# Always-current download link:
+#   https://github.com/Ramachandra9618/ManaVillageCricket/releases/latest/download/mana-village-cricket.apk
+on:
+  push:
+    branches: [main]
+    paths: ["apps/android/**", ".github/workflows/android-apk.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  API_BASE_URL: https://mana-village-cricket-api.onrender.com/api/v1
+  WEB_BASE_URL: https://mana-village-cricket.vercel.app
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/android
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: subosito/flutter-action@v2
+        with: { channel: stable, flutter-version: 3.41.2 }
+      - run: flutter pub get
+      - run: flutter test
+      - run: flutter build apk --release --dart-define=API_BASE_URL=$API_BASE_URL --dart-define=WEB_BASE_URL=$WEB_BASE_URL
+      - run: mv build/app/outputs/flutter-apk/app-release.apk mana-village-cricket.apk
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: app-v${{ github.run_number }}
+          name: Android app ${{ github.run_number }}
+          body: "Mana Village Cricket for Android. Connects to ${{ env.WEB_BASE_URL }}. Built from ${{ github.sha }}."
+          files: apps/android/mana-village-cricket.apk
+          make_latest: true

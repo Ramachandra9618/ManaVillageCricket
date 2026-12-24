@@ -101,7 +101,8 @@ export class AuthService {
         );
       }
       await this.audit.log({ actorUserId: row?.id ?? null, action: 'AUTH_LOGIN_FAILED', entityType: 'phone', metadata: { method: 'PIN', reason: row?.pin_hash ? 'WRONG_PIN' : 'NO_PIN' }, meta });
-      throw new AppException(HttpStatus.UNAUTHORIZED, ErrorCode.INVALID_CREDENTIALS, 'Mobile number or PIN is incorrect. New here, or no PIN yet? Continue with OTP.');
+      const hint = this.config.phoneVerification === 'sms' ? 'New here, or no PIN yet? Continue with OTP.' : 'New here? Create an account. Forgot your PIN? Ask your village admin.';
+      throw new AppException(HttpStatus.UNAUTHORIZED, ErrorCode.INVALID_CREDENTIALS, `Mobile number or PIN is incorrect. ${hint}`);
     }
     return this.dataSource.transaction(async (m) => {
       const user = await m.getRepository(User).findOneByOrFail({ id: row.id });
