@@ -1,0 +1,24 @@
+[Unit]
+Description=Mana Village Cricket API (NestJS)
+After=network-online.target postgresql.service
+Wants=network-online.target
+Requires=postgresql.service
+
+[Service]
+Type=simple
+User=mvc
+Group=mvc
+WorkingDirectory=/opt/mvc/app/services/backend
+EnvironmentFile=/etc/mvc/api.env
+ExecStart=/usr/bin/node dist/main.js
+Restart=always
+RestartSec=3
+# Hardening: the service can write nothing outside its own folder.
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/mvc
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

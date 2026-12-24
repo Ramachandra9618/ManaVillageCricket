@@ -1,0 +1,23 @@
+# Local development infrastructure.
+# Redis is added in Phase 4/5 (Socket.IO adapter + live state cache).
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: mvc-postgres
+    environment:
+      POSTGRES_USER: mvc
+      POSTGRES_PASSWORD: mvc_dev_password
+      POSTGRES_DB: mana_village_cricket
+    ports:
+      - "5433:5432"
+    volumes:
+      - mvc_pgdata:/var/lib/postgresql/data
+      - ./infrastructure/postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U mvc -d mana_village_cricket"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  mvc_pgdata:

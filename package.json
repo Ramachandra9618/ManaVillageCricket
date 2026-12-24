@@ -1,0 +1,29 @@
+{
+  "name": "mana-village-cricket",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Mana Village Cricket monorepo (NestJS backend, Next.js web, Flutter Android)",
+  "workspaces": [
+    "packages/*",
+    "services/backend",
+    "apps/web"
+  ],
+  "scripts": {
+    "db:up": "docker compose up -d postgres",
+    "db:down": "docker compose down",
+    "dev": "concurrently -k -n api,web -c blue,green \"npm:backend:dev\" \"npm:web:dev\"",
+    "backend:dev": "npm run start:dev -w services/backend",
+    "backend:migrate": "npm run migration:run -w services/backend",
+    "backend:test": "npm run test -w services/backend",
+    "backend:test:int": "npm run test:int -w services/backend",
+    "web:dev": "npm run dev -w apps/web",
+    "web:test:e2e": "npm run test:e2e -w apps/web",
+    "typecheck": "npm run typecheck --workspaces --if-present"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.5"
+  }
+}

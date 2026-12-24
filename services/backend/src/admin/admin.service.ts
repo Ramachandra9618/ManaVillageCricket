@@ -1,0 +1,232 @@
+import { Injectable } from '@nestjs/common';
+import { InjectDataSource } from '@nestjs/typeorm';
+import { DataSource, In, IsNull } from 'typeorm';
+import { AuditService } from '../audit/audit.service';
+import { normalizePhone } from '../auth/phone';
+import { TokenService } from '../auth/token.service';
+import { AppException, ErrorCode } from '../common/app-exception';
+import type { AuthContext, RequestMeta } from '../common/auth-context';
+import { User } from '../entities/user.entities';
+import { AuditLog, Village, VillageAdmin, VillageDuplicateCandidate } from '../entities/village.entities';
+import { RbacService } from '../rbac/rbac.service';
+import { toAdminUserDto } from '../users/user.mapper';
+import { normalizeVillageName } from '../villages/identity/village-identity';
+import { toVillageDetail, toVillageSummary } from '../villages/village.mapper';
+import { VillagesService } from '../villages/villages.service';
+import { AdminUsersQueryDto, AdminVillagesQueryDto, AuditLogsQueryDto } from './dto/admin.dto';
+
+@Injectable()
+export class AdminService {
+  constructor(
+    @InjectDataSource() private readonly dataSource: DataSource,
+    private readonly villages: VillagesService,
+    private readonly tokens: TokenService,
+    private readonly rbac: RbacService,
+    private readonly audit: AuditService,
+  ) {}
+
+  async overview() {
+    const [users]: Array<Record<string, string>> = await this.dataSource.query(
+      `SELECT count(*) AS total,
+              count(*) FILTER (WHERE status = 'ACTIVE') AS active,
+              count(*) FILTER (WHERE status = 'SUSPENDED') AS suspended,
+              count(*) FILTER (WHERE created_at > now() - interval '7 days') AS new_last_7_days
+         FROM users`,
+    );
+    const villageRows: Array<{ status: string; n: string }> = await this.dataSource.query(`SELECT status, count(*) AS n FROM villages GROUP BY status`);
+    const [queues]: Array<Record<string, string>> = await this.dataSource.query(
+      `SELECT (SELECT count(*) FROM villages WHERE status = 'PENDING_REVIEW') AS pending_reviews,
+              (SELECT count(*) FROM village_access_requests WHERE status = 'PENDING' AND type = 'OWNERSHIP_DISPUTE') AS open_disputes,
+              (SELECT count(*) FROM village_access_requests WHERE status = 'PENDING' AND type = 'ADMIN_ACCESS') AS pending_admin_requests,
+              (SELECT count(*) FROM village_registration_requests WHERE outcome = 'BLOCKED_EXACT_DUPLICATE' AND created_at > now() - interval '7 days') AS blocked_duplicates_last_7_days,
+              (SELECT count(*) FROM villages WHERE created_at > now() - interval '7 days') AS villages_last_7_days`,
+    );
+    return {
+      users: { total: +users.total, active: +users.active, suspended: +users.suspended, newLast7Days: +users.new_last_7_days },
+      villages: Object.fromEntries(villageRows.map((r) => [r.status, Number(r.n)])),
+      queues: {
+        pendingVillageReviews: +queues.pending_reviews,
+        openOwnershipDisputes: +queues.open_disputes,
+        pendingAdminAccessRequests: +queues.pending_admin_requests,
+        blockedDuplicatesLast7Days: +queues.blocked_duplicates_last_7_days,
+        villagesRegisteredLast7Days: +queues.villages_last_7_days,
+      },
+    };
+  }
+
+  async listUsers(query: AdminUsersQueryDto) {
+    const qb = this.dataSource.getRepository(User).createQueryBuilder('u');
+    if (query.status) qb.andWhere('u.status = :status', { status: query.status });
+    if (query.q) {
+      let phone: string | null = null;
+      try {
+        phone = /\d{6,}/.test(query.q) ? normalizePhone(query.q) : null;
+      } catch {
+        phone = null;
+      }
+      if (phone) qb.andWhere('u.phone_e164 = :phone', { phone });
+      else qb.andWhere('u.full_name ILIKE :name', { name: `%${query.q.replace(/[%_\\]/g, (c) => `\\${c}`)}%` });
+    }
+    const [rows, total] = await qb.orderBy('u.created_at', 'DESC').skip((query.page - 1) * query.limit).take(query.limit).getManyAndCount();
+    const roles = await Promise.all(rows.map((u) => this.rbac.platformRoles(u.id)));
+    return { items: rows.map((u, i) => toAdminUserDto(u, roles[i])), total, page: query.page, limit: query.limit };
+  }
+
+  async setUserStatus(userId: string, status: 'ACTIVE' | 'SUSPENDED', reason: string, auth: AuthContext, meta: RequestMeta) {
+    if (userId === auth.user.id) throw AppException.forbidden('You cannot change your own account status');
+    return this.dataSource.transaction(async (m) => {
+      const user = await m.getRepository(User).findOneBy({ id: userId });
+      if (!user) throw AppException.notFound('User');
+      if (user.status === status) return toAdminUserDto(user);
+      const from = user.status;
+      user.status = status;
+      await m.save(user);
+      if (status === 'SUSPENDED') await this.tokens.revokeAllForUser(userId, 'ACCOUNT_SUSPENDED', m);
+      await this.audit.log({ actorUserId: auth.user.id, action: status === 'SUSPENDED' ? 'USER_SUSPENDED' : 'USER_REACTIVATED', entityType: 'user', entityId: userId, metadata: { from, reason }, meta }, m);
+      return toAdminUserDto(user);
+    });
+  }
+
+  listVillages(query: AdminVillagesQueryDto) {
+    const params: unknown[] = [];
+    const where: string[] = [];
+    if (query.status) {
+      params.push(query.status);
+      where.push(`v.status = $${params.length}`);
+    }
+    if (query.q) {
+      params.push(normalizeVillageName(query.q));
+      where.push(`v.name_normalized LIKE '%' || $${params.length} || '%'`);
+    }
+    return this.villages.pagedVillages(where, params, 'v.created_at DESC', query.page, query.limit);
+  }
+
+  async setVillageStatus(villageId: string, action: 'SUSPEND' | 'REACTIVATE', reason: string, auth: AuthContext, meta: RequestMeta) {
+    return this.dataSource.transaction(async (m) => {
+      const village = await m.getRepository(Village).createQueryBuilder('v').setLock('pessimistic_write').where('v.id = :villageId', { villageId }).getOne();
+      if (!village) throw AppException.notFound('Village');
+      const allowed = action === 'SUSPEND' ? ['ACTIVE', 'PENDING_REVIEW'] : ['SUSPENDED'];
+      if (!allowed.includes(village.status)) {
+        throw AppException.conflict(ErrorCode.INVALID_STATE_TRANSITION, `Cannot ${action.toLowerCase()} a ${village.status} village`);
+      }
+      const from = village.status;
+      village.status = action === 'SUSPEND' ? 'SUSPENDED' : 'ACTIVE';
+      village.statusReason = action === 'SUSPEND' ? reason : null;
+      await m.save(village);
+      await this.audit.log({ actorUserId: auth.user.id, action: action === 'SUSPEND' ? 'VILLAGE_SUSPENDED' : 'VILLAGE_REACTIVATED', entityType: 'village', entityId: villageId, metadata: { from, reason }, meta }, m);
+      return toVillageDetail(village);
+    });
+  }
+
+  /** PENDING_REVIEW villages with their duplicate candidates and registration context. */
+  async listReviews(page: number, limit: number) {
+    const [villages, total] = await this.dataSource.getRepository(Village).findAndCount({
+      where: { status: 'PENDING_REVIEW' },
+      order: { createdAt: 'ASC' },
+      skip: (page - 1) * limit,
+      take: limit,
+    });
+    const ids = villages.map((v) => v.id);
+    const candidates = ids.length
+      ? await this.dataSource.getRepository(VillageDuplicateCandidate).find({ where: { villageId: In(ids) }, relations: { candidateVillage: true }, order: { score: 'DESC' } })
+      : [];
+    const creators = ids.length ? await this.dataSource.getRepository(User).findBy({ id: In(villages.map((v) => v.createdByUserId)) }) : [];
+    const creatorBy = new Map(creators.map((u) => [u.id, u.fullName]));
+    return {
+      items: villages.map((v) => ({
+        village: toVillageDetail(v),
+        registeredBy: { id: v.createdByUserId, displayName: creatorBy.get(v.createdByUserId) ?? 'Unnamed user' },
+        candidates: candidates
+          .filter((c) => c.villageId === v.id)
+          .map((c) => ({
+            id: c.id,
+            village: toVillageSummary(c.candidateVillage!),
+            score: c.score,
+            reasons: c.reasons,
+            distanceKm: c.distanceKm,
+            status: c.status,
+          })),
+      })),
+      total,
+      page,
+      limit,
+    };
+  }
+
+  async resolveReview(
+    villageId: string,
+    decision: 'APPROVE' | 'REJECT_AS_DUPLICATE',
+    duplicateOfVillageId: string | undefined,
+    note: string,
+    auth: AuthContext,
+    meta: RequestMeta,
+  ) {
+    return this.dataSource.transaction(async (m) => {
+      const village = await m.getRepository(Village).createQueryBuilder('v').setLock('pessimistic_write').where('v.id = :villageId', { villageId }).getOne();
+      if (!village) throw AppException.notFound('Village');
+      if (village.status !== 'PENDING_REVIEW') throw AppException.conflict(ErrorCode.INVALID_STATE_TRANSITION, 'Village is not awaiting review');
+      const now = new Date();
+      const candidates = m.getRepository(VillageDuplicateCandidate);
+
+      if (decision === 'APPROVE') {
+        village.status = 'ACTIVE';
+        village.statusReason = null;
+        await m.save(village);
+        await candidates.update({ villageId, status: 'OPEN' }, { status: 'NOT_DUPLICATE', resolvedBy: auth.user.id, resolvedAt: now, resolutionNote: note });
+      } else {
+        if (!duplicateOfVillageId || duplicateOfVillageId === villageId) {
+          throw AppException.badRequest(ErrorCode.VALIDATION_FAILED, 'duplicateOfVillageId must reference the original village');
+        }
+        const original = await m.getRepository(Village).findOneBy({ id: duplicateOfVillageId });
+        if (!original || !['ACTIVE', 'SUSPENDED', 'PENDING_REVIEW'].includes(original.status)) {
+          throw AppException.badRequest(ErrorCode.VALIDATION_FAILED, 'The original village must be an existing live village');
+        }
+        village.status = 'REJECTED_DUPLICATE';
+        village.duplicateOfVillageId = duplicateOfVillageId;
+        village.statusReason = `Duplicate of ${original.name}`;
+        await m.save(village);
+        await m.update(VillageAdmin, { villageId, revokedAt: IsNull() }, { revokedAt: now, revokedBy: auth.user.id, revokeReason: 'VILLAGE_REJECTED_DUPLICATE' });
+        await m.query(`UPDATE village_members SET status = 'LEFT', left_at = now() WHERE village_id = $1 AND status IN ('PENDING','APPROVED','SUSPENDED')`, [villageId]);
+        await candidates.update({ villageId, status: 'OPEN' }, { status: 'NOT_DUPLICATE', resolvedBy: auth.user.id, resolvedAt: now, resolutionNote: note });
+        const existing = await candidates.findOneBy({ villageId, candidateVillageId: duplicateOfVillageId });
+        if (existing) {
+          await candidates.update({ id: existing.id }, { status: 'CONFIRMED_DUPLICATE', resolvedBy: auth.user.id, resolvedAt: now, resolutionNote: note });
+        } else {
+          await candidates.save({ villageId, candidateVillageId: duplicateOfVillageId, score: 1, reasons: ['ADMIN_DECISION'], status: 'CONFIRMED_DUPLICATE', resolvedBy: auth.user.id, resolvedAt: now, resolutionNote: note });
+        }
+      }
+      await this.audit.log(
+        { actorUserId: auth.user.id, action: decision === 'APPROVE' ? 'VILLAGE_REVIEW_APPROVED' : 'VILLAGE_REVIEW_REJECTED_DUPLICATE', entityType: 'village', entityId: villageId, metadata: { duplicateOfVillageId, note }, meta },
+        m,
+      );
+      return toVillageDetail(village);
+    });
+  }
+
+  async auditLogs(query: AuditLogsQueryDto) {
+    const qb = this.dataSource.getRepository(AuditLog).createQueryBuilder('a');
+    if (query.action) qb.andWhere('a.action = :action', { action: query.action });
+    if (query.entityType) qb.andWhere('a.entity_type = :entityType', { entityType: query.entityType });
+    if (query.entityId) qb.andWhere('a.entity_id = :entityId', { entityId: query.entityId });
+    if (query.actorUserId) qb.andWhere('a.actor_user_id = :actor', { actor: query.actorUserId });
+    const [rows, total] = await qb.orderBy('a.id', 'DESC').skip((query.page - 1) * query.limit).take(query.limit).getManyAndCount();
+    const actorIds = [...new Set(rows.map((r) => r.actorUserId).filter((x): x is string => !!x))];
+    const actors = actorIds.length ? await this.dataSource.getRepository(User).findBy({ id: In(actorIds) }) : [];
+    const actorBy = new Map(actors.map((u) => [u.id, u.fullName]));
+    return {
+      items: rows.map((r) => ({
+        id: r.id,
+        action: r.action,
+        entityType: r.entityType,
+        entityId: r.entityId,
+        actor: r.actorUserId ? { id: r.actorUserId, displayName: actorBy.get(r.actorUserId) ?? 'Unnamed user' } : null,
+        metadata: r.metadata,
+        ip: r.ip,
+        createdAt: r.createdAt,
+      })),
+      total,
+      page: query.page,
+      limit: query.limit,
+    };
+  }
+}

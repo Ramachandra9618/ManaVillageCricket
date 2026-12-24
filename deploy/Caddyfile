@@ -1,0 +1,26 @@
+# Mana Village Cricket. Caddy gets and renews the HTTPS certificate automatically (Let's Encrypt).
+{
+	email {$ADMIN_EMAIL}
+}
+
+{$DOMAIN} {
+	encode zstd gzip
+
+	# The API (also used by the Android app) and live score updates (Socket.IO).
+	@api path /api/v1/* /socket.io/*
+	reverse_proxy @api 127.0.0.1:4000
+
+	# Everything else is the website.
+	reverse_proxy 127.0.0.1:3000
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+	log {
+		output file /var/log/caddy/mvc-access.log {
+			roll_size 20MiB
+			roll_keep 5
+		}
+	}
+}

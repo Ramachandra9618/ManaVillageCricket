@@ -1,0 +1,5014 @@
+{
+  "openapi": "3.0.0",
+  "paths": {
+    "/api/v1/health": {
+      "get": {
+        "operationId": "HealthController_health",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "health"
+        ]
+      }
+    },
+    "/api/v1/stats": {
+      "get": {
+        "operationId": "StatsController_stats",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Platform totals for the public home page: active villages, teams and players",
+        "tags": [
+          "stats"
+        ]
+      }
+    },
+    "/api/v1/auth/send-otp": {
+      "post": {
+        "operationId": "AuthController_sendOtp",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SendOtpDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Send a login OTP to a mobile number (registers on first verification)",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/verify-otp": {
+      "post": {
+        "operationId": "AuthController_verifyOtp",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyOtpDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Verify OTP; returns access + refresh tokens. Creates the account on first login.",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/login-pin": {
+      "post": {
+        "operationId": "AuthController_loginPin",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PinLoginDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Log in with mobile number + 4-digit PIN; returns tokens like verify-otp. Locks for 15 minutes after 5 wrong PINs.",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/pin": {
+      "post": {
+        "operationId": "AuthController_setPin",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetPinDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Set or change the login PIN (changing needs currentPin, unless you logged in with an OTP in the last 15 minutes)",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/refresh": {
+      "post": {
+        "operationId": "AuthController_refresh",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefreshDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Rotate the refresh token and issue a new access token",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/logout": {
+      "post": {
+        "operationId": "AuthController_logout",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Revoke the current session",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/me": {
+      "get": {
+        "operationId": "AuthController_me",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Current user profile, platform roles and permissions",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/users/me": {
+      "patch": {
+        "operationId": "UsersController_update",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateProfileDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Update own profile (full name, optional email)",
+        "tags": [
+          "users"
+        ]
+      }
+    },
+    "/api/v1/users/me/villages": {
+      "get": {
+        "operationId": "UsersController_villages",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Villages I belong to, have requested, or administer",
+        "tags": [
+          "users"
+        ]
+      }
+    },
+    "/api/v1/users/me/sessions": {
+      "get": {
+        "operationId": "UsersController_sessions",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Active login sessions (devices)",
+        "tags": [
+          "users"
+        ]
+      }
+    },
+    "/api/v1/users/me/sessions/{sessionId}": {
+      "delete": {
+        "operationId": "UsersController_revoke",
+        "parameters": [
+          {
+            "name": "sessionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Log out a device",
+        "tags": [
+          "users"
+        ]
+      }
+    },
+    "/api/v1/users/me/phone/send-otp": {
+      "post": {
+        "operationId": "UsersController_sendPhoneOtp",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangePhoneSendDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Start changing the account phone number (OTP sent to the new number)",
+        "tags": [
+          "users"
+        ]
+      }
+    },
+    "/api/v1/users/me/phone/verify": {
+      "post": {
+        "operationId": "UsersController_verifyPhone",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangePhoneVerifyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Confirm the new phone number with its OTP",
+        "tags": [
+          "users"
+        ]
+      }
+    },
+    "/api/v1/villages/duplicate-check": {
+      "get": {
+        "operationId": "VillagesController_duplicateCheck",
+        "parameters": [
+          {
+            "name": "name",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "example": "Rampur",
+              "type": "string"
+            }
+          },
+          {
+            "name": "stateCode",
+            "required": true,
+            "in": "query",
+            "description": "State/UT code from GET /reference/states",
+            "schema": {
+              "example": "TG",
+              "type": "string"
+            }
+          },
+          {
+            "name": "districtCode",
+            "required": true,
+            "in": "query",
+            "description": "LGD district code from GET /reference/states/{stateCode}/districts",
+            "schema": {
+              "example": 514,
+              "type": "number"
+            }
+          },
+          {
+            "name": "mandalCode",
+            "required": true,
+            "in": "query",
+            "description": "LGD mandal / taluk / tehsil code from GET /reference/districts/{districtCode}/mandals",
+            "schema": {
+              "example": 4664,
+              "type": "number"
+            }
+          },
+          {
+            "name": "latitude",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "nullable": true,
+              "example": 17.0575,
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/Object"
+                }
+              ]
+            }
+          },
+          {
+            "name": "longitude",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "nullable": true,
+              "example": 79.5866,
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/Object"
+                }
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Check a proposed village for exact or possible duplicates before registering",
+        "tags": [
+          "villages"
+        ]
+      }
+    },
+    "/api/v1/villages": {
+      "post": {
+        "operationId": "VillagesController_register",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateVillageDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "409": {
+            "description": "VILLAGE_EXACT_DUPLICATE (blocked) or VILLAGE_POSSIBLE_DUPLICATE (confirm with confirmNotDuplicate=true)"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Register a village. The creator becomes its owner (Village Admin).",
+        "tags": [
+          "villages"
+        ]
+      },
+      "get": {
+        "operationId": "VillagesController_list",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maximum": 50,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "description": "Search by village name (spelling-tolerant)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "stateCode",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "districtCode",
+            "required": false,
+            "in": "query",
+            "description": "LGD district code",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "mandalCode",
+            "required": false,
+            "in": "query",
+            "description": "LGD mandal code",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "district",
+            "required": false,
+            "in": "query",
+            "description": "District name (also matches villages registered before the LGD lists)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "mandal",
+            "required": false,
+            "in": "query",
+            "description": "Mandal name",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Search villages (public)",
+        "tags": [
+          "villages"
+        ]
+      }
+    },
+    "/api/v1/villages/{id}": {
+      "get": {
+        "operationId": "VillagesController_get",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Village details (public). Includes the caller's membership/admin status when authenticated.",
+        "tags": [
+          "villages"
+        ]
+      },
+      "patch": {
+        "operationId": "VillagesController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateVillageDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Update village. Admins: descriptive fields + GPS. Identity fields: Platform Admin only.",
+        "tags": [
+          "villages"
+        ]
+      }
+    },
+    "/api/v1/villages/{id}/duplicate-check": {
+      "get": {
+        "operationId": "VillagesController_existingDuplicateCheck",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Platform Admin: possible duplicates of an existing village",
+        "tags": [
+          "villages"
+        ]
+      }
+    },
+    "/api/v1/villages/{id}/join": {
+      "post": {
+        "operationId": "VillagesController_join",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JoinVillageDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Request membership of a village",
+        "tags": [
+          "villages"
+        ]
+      }
+    },
+    "/api/v1/villages/{id}/leave": {
+      "post": {
+        "operationId": "VillagesController_leave",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Leave a village (or cancel a pending request). Owners cannot leave.",
+        "tags": [
+          "villages"
+        ]
+      }
+    },
+    "/api/v1/villages/{id}/members": {
+      "get": {
+        "operationId": "VillagesController_members",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maximum": 50,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "APPROVED",
+              "type": "string",
+              "enum": [
+                "PENDING",
+                "APPROVED",
+                "REJECTED",
+                "SUSPENDED",
+                "LEFT"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Members (approved members see APPROVED; admins can filter by any status)",
+        "tags": [
+          "villages"
+        ]
+      }
+    },
+    "/api/v1/villages/{id}/members/{membershipId}": {
+      "patch": {
+        "operationId": "VillagesController_decide",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "membershipId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MembershipDecisionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Village Admin: approve / reject / suspend / reinstate a membership",
+        "tags": [
+          "villages"
+        ]
+      }
+    },
+    "/api/v1/villages/{id}/admins": {
+      "get": {
+        "operationId": "VillagesController_admins",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Village admins (display names only)",
+        "tags": [
+          "villages"
+        ]
+      },
+      "post": {
+        "operationId": "VillagesController_addAdmin",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddVillageAdminDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Village Admin: promote an approved member to admin",
+        "tags": [
+          "villages"
+        ]
+      }
+    },
+    "/api/v1/villages/{id}/admins/{userId}": {
+      "delete": {
+        "operationId": "VillagesController_removeAdmin",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Owner / Platform Admin: remove an admin (admins may remove themselves)",
+        "tags": [
+          "villages"
+        ]
+      }
+    },
+    "/api/v1/villages/{id}/admin-access-request": {
+      "post": {
+        "operationId": "VillagesController_requestAccess",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAccessRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Request admin access (ADMIN_ACCESS) or report an ownership issue (OWNERSHIP_DISPUTE)",
+        "tags": [
+          "villages"
+        ]
+      }
+    },
+    "/api/v1/villages/{id}/access-requests": {
+      "get": {
+        "operationId": "VillagesController_listAccess",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "PENDING",
+                "APPROVED",
+                "REJECTED"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Village Admin: admin-access requests for this village",
+        "tags": [
+          "villages"
+        ]
+      }
+    },
+    "/api/v1/villages/{id}/access-requests/{requestId}": {
+      "patch": {
+        "operationId": "VillagesController_decideAccess",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "requestId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccessRequestDecisionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Village Admin: approve (grant admin) or reject an admin-access request",
+        "tags": [
+          "villages"
+        ]
+      }
+    },
+    "/api/v1/reference/states": {
+      "get": {
+        "operationId": "ReferenceController_states",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Indian States and Union Territories (codes used by village registration)",
+        "tags": [
+          "reference"
+        ]
+      }
+    },
+    "/api/v1/reference/states/{stateCode}/districts": {
+      "get": {
+        "operationId": "ReferenceController_districts",
+        "parameters": [
+          {
+            "name": "stateCode",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Districts of a state (Local Government Directory), sorted by name",
+        "tags": [
+          "reference"
+        ]
+      }
+    },
+    "/api/v1/reference/districts/{districtCode}/mandals": {
+      "get": {
+        "operationId": "ReferenceController_mandals",
+        "parameters": [
+          {
+            "name": "districtCode",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Mandals / taluks / tehsils of a district (Local Government Directory), sorted by name",
+        "tags": [
+          "reference"
+        ]
+      }
+    },
+    "/api/v1/players": {
+      "post": {
+        "operationId": "PlayersController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePlayerDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "409": {
+            "description": "PLAYER_EXISTS (you already have a profile) or PLAYER_POSSIBLE_DUPLICATE (confirm with confirmNotDuplicate=true)"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Add a player to a village's player list (yourself with self=true, or another player if allowed)",
+        "tags": [
+          "players"
+        ]
+      },
+      "get": {
+        "operationId": "PlayersController_search",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maximum": 50,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "description": "Spelling-tolerant name search",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "ACTIVE",
+              "type": "string",
+              "enum": [
+                "ACTIVE",
+                "INACTIVE",
+                "ALL"
+              ]
+            }
+          },
+          {
+            "name": "role",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "BATTER",
+                "BOWLER",
+                "ALL_ROUNDER",
+                "WICKET_KEEPER"
+              ]
+            }
+          },
+          {
+            "name": "notInTeamId",
+            "required": false,
+            "in": "query",
+            "description": "Exclude players currently in this team (for squad selection)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "villageId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Search players (public). Needs villageId or a name (q).",
+        "tags": [
+          "players"
+        ]
+      }
+    },
+    "/api/v1/villages/{id}/players": {
+      "post": {
+        "operationId": "PlayersController_createInVillage",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateVillagePlayerDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Same as POST /players, with the village in the path",
+        "tags": [
+          "players"
+        ]
+      },
+      "get": {
+        "operationId": "PlayersController_listForVillage",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maximum": 50,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "description": "Spelling-tolerant name search",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "ACTIVE",
+              "type": "string",
+              "enum": [
+                "ACTIVE",
+                "INACTIVE",
+                "ALL"
+              ]
+            }
+          },
+          {
+            "name": "role",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "BATTER",
+                "BOWLER",
+                "ALL_ROUNDER",
+                "WICKET_KEEPER"
+              ]
+            }
+          },
+          {
+            "name": "notInTeamId",
+            "required": false,
+            "in": "query",
+            "description": "Exclude players currently in this team (for squad selection)",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "A village's shared player list (public)",
+        "tags": [
+          "players"
+        ]
+      }
+    },
+    "/api/v1/users/me/players": {
+      "get": {
+        "operationId": "PlayersController_mine",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Your own player profiles (one per village at most)",
+        "tags": [
+          "players"
+        ]
+      }
+    },
+    "/api/v1/players/{id}": {
+      "get": {
+        "operationId": "PlayersController_get",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Player profile with team history (public; date of birth only for village admins and the player)",
+        "tags": [
+          "players"
+        ]
+      },
+      "patch": {
+        "operationId": "PlayersController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePlayerDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Edit a player (village admins, the player, or whoever added an unlinked player). Status: admins only.",
+        "tags": [
+          "players"
+        ]
+      }
+    },
+    "/api/v1/players/{id}/link": {
+      "post": {
+        "operationId": "PlayersController_link",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LinkPlayerDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Village admin: link a player profile to an approved member's account",
+        "tags": [
+          "players"
+        ]
+      },
+      "delete": {
+        "operationId": "PlayersController_unlink",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Village admin: unlink a player profile from its account",
+        "tags": [
+          "players"
+        ]
+      }
+    },
+    "/api/v1/teams": {
+      "post": {
+        "operationId": "TeamsController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateTeamDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Create a team in your village. You become its owner.",
+        "tags": [
+          "teams"
+        ]
+      },
+      "get": {
+        "operationId": "TeamsController_search",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maximum": 50,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "ACTIVE",
+              "type": "string",
+              "enum": [
+                "ACTIVE",
+                "INACTIVE",
+                "ALL"
+              ]
+            }
+          },
+          {
+            "name": "villageId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Search teams (public)",
+        "tags": [
+          "teams"
+        ]
+      }
+    },
+    "/api/v1/villages/{id}/teams": {
+      "post": {
+        "operationId": "TeamsController_createInVillage",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateVillageTeamDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Same as POST /teams, with the village in the path",
+        "tags": [
+          "teams"
+        ]
+      },
+      "get": {
+        "operationId": "TeamsController_listForVillage",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maximum": 50,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "ACTIVE",
+              "type": "string",
+              "enum": [
+                "ACTIVE",
+                "INACTIVE",
+                "ALL"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "A village's teams (public)",
+        "tags": [
+          "teams"
+        ]
+      }
+    },
+    "/api/v1/users/me/teams": {
+      "get": {
+        "operationId": "TeamsController_mine",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Teams you own or play for",
+        "tags": [
+          "teams"
+        ]
+      }
+    },
+    "/api/v1/teams/{id}": {
+      "get": {
+        "operationId": "TeamsController_get",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Team details with current squad and former players (public)",
+        "tags": [
+          "teams"
+        ]
+      },
+      "patch": {
+        "operationId": "TeamsController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateTeamDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Update a team: name, description, status, captain, owner (team owner or village admins)",
+        "tags": [
+          "teams"
+        ]
+      }
+    },
+    "/api/v1/teams/{id}/players": {
+      "post": {
+        "operationId": "TeamsController_addPlayer",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddTeamPlayerDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Add a player from the team's village to the squad",
+        "tags": [
+          "teams"
+        ]
+      }
+    },
+    "/api/v1/teams/{id}/players/{playerId}": {
+      "patch": {
+        "operationId": "TeamsController_updatePlayer",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "playerId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateTeamPlayerDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Change a squad player's team jersey number",
+        "tags": [
+          "teams"
+        ]
+      },
+      "delete": {
+        "operationId": "TeamsController_removePlayer",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "playerId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Remove a player from the squad (history is kept). Players can also leave by themselves.",
+        "tags": [
+          "teams"
+        ]
+      }
+    },
+    "/api/v1/matches": {
+      "post": {
+        "operationId": "MatchesController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateMatchDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Create a match. Same village: scheduled at once. Different villages: the opponent is invited.",
+        "tags": [
+          "matches"
+        ]
+      },
+      "get": {
+        "operationId": "MatchesController_list",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maximum": 50,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "when",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "ALL",
+              "type": "string",
+              "enum": [
+                "UPCOMING",
+                "LIVE",
+                "RESULTS",
+                "ALL"
+              ]
+            }
+          },
+          {
+            "name": "villageId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "teamId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "playerId",
+            "required": false,
+            "in": "query",
+            "description": "Matches in which this player was in a playing XI",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "description": "Text search: match title, team, village or venue",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "description": "Matches on or after this date",
+            "schema": {
+              "example": "2026-01-01",
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "description": "Matches on or before this date",
+            "schema": {
+              "example": "2026-12-31",
+              "type": "string"
+            }
+          },
+          {
+            "name": "matchType",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "SAME_VILLAGE",
+                "INTER_VILLAGE"
+              ]
+            }
+          },
+          {
+            "name": "mine",
+            "required": false,
+            "in": "query",
+            "description": "Only matches you organise, manage a side of, or score (needs login). Includes drafts and invitations.",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Matches: public list, or yours with mine=true (includes drafts and invitations)",
+        "tags": [
+          "matches"
+        ]
+      }
+    },
+    "/api/v1/matches/{id}": {
+      "get": {
+        "operationId": "MatchesController_get",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Match details: teams, squads, scorers, toss, officials, readiness checklist, viewer permissions",
+        "tags": [
+          "matches"
+        ]
+      },
+      "patch": {
+        "operationId": "MatchesController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateMatchDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Edit details and terms before the toss. Changed terms re-open an inter-village invitation.",
+        "tags": [
+          "matches"
+        ]
+      }
+    },
+    "/api/v1/matches/{id}/respond": {
+      "post": {
+        "operationId": "MatchesController_respond",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RespondInvitationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Opponent's owner, captain or village admin accepts or declines (or withdraws before the toss)",
+        "tags": [
+          "matches"
+        ]
+      }
+    },
+    "/api/v1/matches/{id}/opponent": {
+      "post": {
+        "operationId": "MatchesController_changeOpponent",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeOpponentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Invite a different opponent while the match is not accepted",
+        "tags": [
+          "matches"
+        ]
+      }
+    },
+    "/api/v1/matches/{id}/playing-xi": {
+      "post": {
+        "operationId": "MatchesController_squad",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SquadDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Set one side's playing XI (batting order), substitutes, captain and wicket-keeper",
+        "tags": [
+          "matches"
+        ]
+      }
+    },
+    "/api/v1/matches/{id}/eligible-players": {
+      "get": {
+        "operationId": "MatchesController_eligible",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "side",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "A",
+                "B"
+              ]
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "description": "Name search; also finds guest players from other villages",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "A side's team squad, plus guest candidates from any village when q is given",
+        "tags": [
+          "matches"
+        ]
+      }
+    },
+    "/api/v1/matches/{id}/scorers": {
+      "post": {
+        "operationId": "MatchesController_scorer",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssignScorerDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Assign a side's scorer (an approved member of that team's village)",
+        "tags": [
+          "matches"
+        ]
+      }
+    },
+    "/api/v1/matches/{id}/scorer-candidates": {
+      "get": {
+        "operationId": "MatchesController_scorerCandidates",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "side",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "A",
+                "B"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "description": "Name search; also finds guest players from other villages",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Suggested scorers: captain, team owner, players (guests too), village admins and members; a mobile number in q finds any registered user",
+        "tags": [
+          "matches"
+        ]
+      }
+    },
+    "/api/v1/matches/{id}/officials": {
+      "post": {
+        "operationId": "MatchesController_officials",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetOfficialsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Set umpires and referee (they never get scoring permission)",
+        "tags": [
+          "matches"
+        ]
+      }
+    },
+    "/api/v1/matches/{id}/toss": {
+      "post": {
+        "operationId": "MatchesController_toss",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TossDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Record the toss (locks squads). Can be corrected until the match starts.",
+        "tags": [
+          "matches"
+        ]
+      }
+    },
+    "/api/v1/matches/{id}/start": {
+      "post": {
+        "operationId": "MatchesController_start",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Validate the setup and start the match (MATCH_NOT_READY lists what is missing)",
+        "tags": [
+          "matches"
+        ]
+      }
+    },
+    "/api/v1/matches/{id}/status": {
+      "post": {
+        "operationId": "MatchesController_status",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MatchStatusDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Cancel, abandon, interrupt or resume the match",
+        "tags": [
+          "matches"
+        ]
+      }
+    },
+    "/api/v1/matches/{id}/score": {
+      "get": {
+        "operationId": "ScoringController_score",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Live score: innings totals, current batters and bowler, recent balls, result; scoring options for the scorer",
+        "tags": [
+          "scoring"
+        ]
+      }
+    },
+    "/api/v1/matches/{id}/scorecard": {
+      "get": {
+        "operationId": "ScoringController_scorecard",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Full scorecard from the ball events: batting, bowling, extras, fall of wickets, balls, corrections",
+        "tags": [
+          "scoring"
+        ]
+      }
+    },
+    "/api/v1/matches/{id}/innings/{inningsId}/balls": {
+      "post": {
+        "operationId": "ScoringController_ball",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "inningsId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeliveryDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Record a delivery. Only the batting side's assigned scorer; idempotent on clientEventId.",
+        "tags": [
+          "scoring"
+        ]
+      }
+    },
+    "/api/v1/matches/{id}/innings/{inningsId}/retirements": {
+      "post": {
+        "operationId": "ScoringController_retire",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "inningsId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RetirementDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "A batter retires hurt (may return) or retires out (a wicket)",
+        "tags": [
+          "scoring"
+        ]
+      }
+    },
+    "/api/v1/matches/{id}/undo": {
+      "post": {
+        "operationId": "ScoringController_undo",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UndoDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Undo the latest ball (batting scorer or organiser). The ball stays in the history as UNDONE.",
+        "tags": [
+          "scoring"
+        ]
+      }
+    },
+    "/api/v1/matches/{id}/balls/{eventId}/corrections": {
+      "post": {
+        "operationId": "ScoringController_correct",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "eventId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CorrectionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Correct a ball of the innings in progress, with a reason. The original is kept as SUPERSEDED.",
+        "tags": [
+          "scoring"
+        ]
+      }
+    },
+    "/api/v1/matches/{id}/innings-transition": {
+      "post": {
+        "operationId": "ScoringController_close",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CloseInningsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Organiser closes the innings in progress early (first innings: sets the target; second: no result)",
+        "tags": [
+          "scoring"
+        ]
+      }
+    },
+    "/api/v1/notifications": {
+      "get": {
+        "operationId": "NotificationsController_list",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maximum": 50,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "unread",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Your notifications, newest first, with the unread count",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
+    "/api/v1/notifications/unread-count": {
+      "get": {
+        "operationId": "NotificationsController_unread",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Number of unread notifications (for the bell badge)",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
+    "/api/v1/notifications/read": {
+      "post": {
+        "operationId": "NotificationsController_read",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MarkReadDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Mark notifications as read (all when ids is omitted)",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
+    "/api/v1/matches/{id}/live-ticket": {
+      "post": {
+        "operationId": "LiveController_ticket",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "A 5-minute ticket to join the match on the /live Socket.IO namespace (anyone who can view the match)",
+        "tags": [
+          "live"
+        ]
+      }
+    },
+    "/api/v1/matches/share/{slug}": {
+      "get": {
+        "operationId": "LiveController_resolveShare",
+        "parameters": [
+          {
+            "name": "slug",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Resolve a share link (/m/:slug) to its match. Private matches resolve only for people who can view them.",
+        "tags": [
+          "live"
+        ]
+      }
+    },
+    "/api/v1/players/{id}/stats": {
+      "get": {
+        "operationId": "StatisticsController_player",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "villageId",
+            "required": false,
+            "in": "query",
+            "description": "Players of this village (the player's own village)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "teamId",
+            "required": false,
+            "in": "query",
+            "description": "Only matches played for this team",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "season",
+            "required": false,
+            "in": "query",
+            "description": "Calendar year of the match (India time), e.g. 2026",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "description": "Matches on or after this date",
+            "schema": {
+              "example": "2026-01-01",
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "description": "Matches on or before this date",
+            "schema": {
+              "example": "2026-12-31",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Career batting, bowling and fielding figures, best performances and match-by-match record",
+        "tags": [
+          "statistics"
+        ]
+      }
+    },
+    "/api/v1/teams/{id}/stats": {
+      "get": {
+        "operationId": "StatisticsController_team",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Team record (won/lost/tied/no result, form), highest and lowest totals, leading players",
+        "tags": [
+          "statistics"
+        ]
+      }
+    },
+    "/api/v1/villages/{id}/stats": {
+      "get": {
+        "operationId": "StatisticsController_village",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Village record (inter-village wins and losses), totals and leading players",
+        "tags": [
+          "statistics"
+        ]
+      }
+    },
+    "/api/v1/leaderboards": {
+      "get": {
+        "operationId": "StatisticsController_leaderboard",
+        "parameters": [
+          {
+            "name": "villageId",
+            "required": false,
+            "in": "query",
+            "description": "Players of this village (the player's own village)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "teamId",
+            "required": false,
+            "in": "query",
+            "description": "Only matches played for this team",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "season",
+            "required": false,
+            "in": "query",
+            "description": "Calendar year of the match (India time), e.g. 2026",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "description": "Matches on or after this date",
+            "schema": {
+              "example": "2026-01-01",
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "description": "Matches on or before this date",
+            "schema": {
+              "example": "2026-12-31",
+              "type": "string"
+            }
+          },
+          {
+            "name": "category",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "runs",
+                "wickets",
+                "average",
+                "strikeRate",
+                "economy",
+                "sixes",
+                "fours",
+                "allRounder"
+              ]
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maximum": 50,
+              "default": 20,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Leaderboard by category with filters; rate-based categories need a minimum qualification",
+        "tags": [
+          "statistics"
+        ]
+      }
+    },
+    "/api/v1/admin/overview": {
+      "get": {
+        "operationId": "AdminController_overview",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Platform overview counts and work queues",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/users": {
+      "get": {
+        "operationId": "AdminController_users",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maximum": 50,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "description": "Name (partial) or full phone number",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ACTIVE",
+                "SUSPENDED",
+                "DEACTIVATED"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Search users (phone numbers are masked)",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/users/{id}/status": {
+      "patch": {
+        "operationId": "AdminController_userStatus",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminUserStatusDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Suspend (revokes all sessions) or reactivate a user",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/villages": {
+      "get": {
+        "operationId": "AdminController_villagesList",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maximum": 50,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "PENDING_REVIEW",
+                "ACTIVE",
+                "SUSPENDED",
+                "REJECTED_DUPLICATE"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "All villages in any status",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/villages/{id}": {
+      "patch": {
+        "operationId": "AdminController_editVillage",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateVillageDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Edit any village field, including identity (re-checked for duplicates)",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/villages/{id}/status": {
+      "patch": {
+        "operationId": "AdminController_villageStatus",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminVillageStatusDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Suspend or reactivate a village",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/village-reviews": {
+      "get": {
+        "operationId": "AdminController_reviews",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maximum": 50,
+              "default": 20,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Villages awaiting duplicate review, with candidates",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/village-reviews/{villageId}/resolve": {
+      "post": {
+        "operationId": "AdminController_resolveReview",
+        "parameters": [
+          {
+            "name": "villageId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResolveVillageReviewDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Approve a reviewed village or reject it as a duplicate of an existing village",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/access-requests": {
+      "get": {
+        "operationId": "AdminController_accessRequestsList",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maximum": 50,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "PENDING",
+                "APPROVED",
+                "REJECTED",
+                "CANCELLED"
+              ]
+            }
+          },
+          {
+            "name": "type",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ADMIN_ACCESS",
+                "OWNERSHIP_DISPUTE"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Admin-access requests and ownership disputes across all villages",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/access-requests/{id}/resolve": {
+      "post": {
+        "operationId": "AdminController_resolveAccess",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResolveAccessRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Resolve: grant admin, transfer ownership, or reject",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/audit-logs": {
+      "get": {
+        "operationId": "AdminController_auditLogs",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maximum": 50,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "action",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "entityType",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "entityId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "actorUserId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Audit log (newest first)",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/settings": {
+      "get": {
+        "operationId": "AdminController_settingsList",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Platform settings (duplicate-detection thresholds)",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/settings/{key}": {
+      "patch": {
+        "operationId": "AdminController_updateSetting",
+        "parameters": [
+          {
+            "name": "key",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateSettingDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Update a platform setting",
+        "tags": [
+          "admin"
+        ]
+      }
+    }
+  },
+  "info": {
+    "title": "Mana Village Cricket API",
+    "description": "REST API v1. Errors use { statusCode, code, message, details? }. Authenticate with `Authorization: Bearer <accessToken>` from POST /auth/verify-otp.",
+    "version": "1.0.0-phase1",
+    "contact": {}
+  },
+  "tags": [],
+  "servers": [],
+  "components": {
+    "securitySchemes": {
+      "bearer": {
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "type": "http"
+      }
+    },
+    "schemas": {
+      "SendOtpDto": {
+        "type": "object",
+        "properties": {
+          "phone": {
+            "type": "string",
+            "example": "+919876543210",
+            "description": "Mobile number. Without a country code it is treated as Indian (+91)."
+          }
+        },
+        "required": [
+          "phone"
+        ]
+      },
+      "VerifyOtpDto": {
+        "type": "object",
+        "properties": {
+          "phone": {
+            "type": "string",
+            "example": "+919876543210",
+            "description": "Mobile number. Without a country code it is treated as Indian (+91)."
+          },
+          "code": {
+            "type": "string",
+            "example": "123456"
+          },
+          "deviceName": {
+            "type": "string",
+            "example": "Pixel 7",
+            "description": "Shown in the session list"
+          }
+        },
+        "required": [
+          "phone",
+          "code"
+        ]
+      },
+      "PinLoginDto": {
+        "type": "object",
+        "properties": {
+          "phone": {
+            "type": "string",
+            "example": "+919876543210",
+            "description": "Mobile number. Without a country code it is treated as Indian (+91)."
+          },
+          "pin": {
+            "type": "string",
+            "example": "2580",
+            "description": "4-digit PIN"
+          },
+          "deviceName": {
+            "type": "string",
+            "example": "Pixel 7"
+          }
+        },
+        "required": [
+          "phone",
+          "pin"
+        ]
+      },
+      "SetPinDto": {
+        "type": "object",
+        "properties": {
+          "pin": {
+            "type": "string",
+            "example": "2580",
+            "description": "New 4-digit PIN (not one digit repeated, not a run like 1234)"
+          },
+          "currentPin": {
+            "type": "string",
+            "description": "Required to change an existing PIN, unless you logged in with an OTP in the last 15 minutes (forgotten PIN)"
+          }
+        },
+        "required": [
+          "pin"
+        ]
+      },
+      "RefreshDto": {
+        "type": "object",
+        "properties": {
+          "refreshToken": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "refreshToken"
+        ]
+      },
+      "UpdateProfileDto": {
+        "type": "object",
+        "properties": {
+          "fullName": {
+            "type": "string",
+            "example": "Ravi Kumar"
+          },
+          "email": {
+            "type": "object",
+            "example": "ravi@example.com",
+            "nullable": true,
+            "description": "Send null to remove"
+          }
+        }
+      },
+      "ChangePhoneSendDto": {
+        "type": "object",
+        "properties": {
+          "phone": {
+            "type": "string",
+            "example": "+919812345678"
+          }
+        },
+        "required": [
+          "phone"
+        ]
+      },
+      "ChangePhoneVerifyDto": {
+        "type": "object",
+        "properties": {
+          "phone": {
+            "type": "string",
+            "example": "+919812345678"
+          },
+          "code": {
+            "type": "string",
+            "example": "123456"
+          }
+        },
+        "required": [
+          "phone",
+          "code"
+        ]
+      },
+      "Object": {
+        "type": "object",
+        "properties": {}
+      },
+      "CreateVillageDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Rampur"
+          },
+          "stateCode": {
+            "type": "string",
+            "example": "TG",
+            "description": "State/UT code from GET /reference/states"
+          },
+          "districtCode": {
+            "type": "number",
+            "example": 514,
+            "description": "LGD district code from GET /reference/states/{stateCode}/districts"
+          },
+          "mandalCode": {
+            "type": "number",
+            "example": 4664,
+            "description": "LGD mandal / taluk / tehsil code from GET /reference/districts/{districtCode}/mandals"
+          },
+          "latitude": {
+            "type": "object",
+            "example": 17.0575,
+            "nullable": true
+          },
+          "longitude": {
+            "type": "object",
+            "example": 79.5866,
+            "nullable": true
+          },
+          "gramPanchayat": {
+            "type": "object",
+            "example": "Rampur",
+            "nullable": true
+          },
+          "pinCode": {
+            "type": "object",
+            "example": "508207",
+            "nullable": true
+          },
+          "description": {
+            "type": "object",
+            "nullable": true
+          },
+          "imageUrl": {
+            "type": "object",
+            "nullable": true,
+            "description": "HTTPS image URL (file uploads arrive in Phase 2)"
+          },
+          "membersCanAddPlayers": {
+            "type": "boolean",
+            "default": true,
+            "description": "Approved members may add other players to the village player list"
+          },
+          "confirmNotDuplicate": {
+            "type": "boolean",
+            "default": false,
+            "description": "Set true after reviewing possible-duplicate warnings to submit the village for Platform Admin review"
+          }
+        },
+        "required": [
+          "name",
+          "stateCode",
+          "districtCode",
+          "mandalCode"
+        ]
+      },
+      "UpdateVillageDto": {
+        "type": "object",
+        "properties": {
+          "gramPanchayat": {
+            "type": "object",
+            "example": "Rampur",
+            "nullable": true
+          },
+          "pinCode": {
+            "type": "object",
+            "example": "508207",
+            "nullable": true
+          },
+          "description": {
+            "type": "object",
+            "nullable": true
+          },
+          "imageUrl": {
+            "type": "object",
+            "nullable": true,
+            "description": "HTTPS image URL (file uploads arrive in Phase 2)"
+          },
+          "membersCanAddPlayers": {
+            "type": "boolean",
+            "description": "Village rule: approved members may add other players (not only themselves)"
+          },
+          "name": {
+            "type": "string"
+          },
+          "stateCode": {
+            "type": "string"
+          },
+          "districtCode": {
+            "type": "number",
+            "description": "LGD district code. Changing the state, district or mandal requires all three."
+          },
+          "mandalCode": {
+            "type": "number",
+            "description": "LGD mandal code"
+          },
+          "latitude": {
+            "type": "object",
+            "nullable": true
+          },
+          "longitude": {
+            "type": "object",
+            "nullable": true
+          }
+        }
+      },
+      "JoinVillageDto": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string",
+            "example": "I play for the Sunday team"
+          }
+        }
+      },
+      "MembershipDecisionDto": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "APPROVE",
+              "REJECT",
+              "SUSPEND",
+              "REINSTATE"
+            ]
+          },
+          "note": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "action"
+        ]
+      },
+      "AddVillageAdminDto": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "description": "User id of an approved village member"
+          }
+        },
+        "required": [
+          "userId"
+        ]
+      },
+      "CreateAccessRequestDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "ADMIN_ACCESS",
+              "OWNERSHIP_DISPUTE"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "example": "I organise the village cricket club and was the original organiser."
+          }
+        },
+        "required": [
+          "type",
+          "reason"
+        ]
+      },
+      "AccessRequestDecisionDto": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "APPROVE",
+              "REJECT"
+            ]
+          },
+          "note": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "action"
+        ]
+      },
+      "CreatePlayerDto": {
+        "type": "object",
+        "properties": {
+          "primaryRole": {
+            "type": "string",
+            "enum": [
+              "BATTER",
+              "BOWLER",
+              "ALL_ROUNDER",
+              "WICKET_KEEPER"
+            ],
+            "default": "BATTER"
+          },
+          "battingStyle": {
+            "type": "string",
+            "enum": [
+              "RIGHT_HAND",
+              "LEFT_HAND"
+            ],
+            "nullable": true
+          },
+          "bowlingStyle": {
+            "type": "string",
+            "enum": [
+              "RIGHT_ARM_FAST",
+              "RIGHT_ARM_MEDIUM",
+              "RIGHT_ARM_OFF_SPIN",
+              "RIGHT_ARM_LEG_SPIN",
+              "LEFT_ARM_FAST",
+              "LEFT_ARM_MEDIUM",
+              "LEFT_ARM_ORTHODOX",
+              "LEFT_ARM_WRIST_SPIN"
+            ],
+            "nullable": true,
+            "description": "null = does not bowl"
+          },
+          "jerseyNumber": {
+            "type": "object",
+            "example": 7,
+            "nullable": true
+          },
+          "dateOfBirth": {
+            "type": "object",
+            "example": "1998-04-15",
+            "nullable": true,
+            "description": "Private: shown only to village admins and the player"
+          },
+          "villageId": {
+            "type": "string",
+            "description": "Village whose player list the player joins"
+          },
+          "self": {
+            "type": "boolean",
+            "default": false,
+            "description": "Register yourself (linked to your account). Otherwise displayName is required."
+          },
+          "displayName": {
+            "type": "string",
+            "example": "Ravi Kumar",
+            "description": "Required unless self=true (then your profile name is used)"
+          },
+          "confirmNotDuplicate": {
+            "type": "boolean",
+            "default": false,
+            "description": "Set true after reviewing possible-duplicate warnings"
+          }
+        },
+        "required": [
+          "villageId"
+        ]
+      },
+      "CreateVillagePlayerDto": {
+        "type": "object",
+        "properties": {
+          "primaryRole": {
+            "type": "string",
+            "enum": [
+              "BATTER",
+              "BOWLER",
+              "ALL_ROUNDER",
+              "WICKET_KEEPER"
+            ],
+            "default": "BATTER"
+          },
+          "battingStyle": {
+            "type": "string",
+            "enum": [
+              "RIGHT_HAND",
+              "LEFT_HAND"
+            ],
+            "nullable": true
+          },
+          "bowlingStyle": {
+            "type": "string",
+            "enum": [
+              "RIGHT_ARM_FAST",
+              "RIGHT_ARM_MEDIUM",
+              "RIGHT_ARM_OFF_SPIN",
+              "RIGHT_ARM_LEG_SPIN",
+              "LEFT_ARM_FAST",
+              "LEFT_ARM_MEDIUM",
+              "LEFT_ARM_ORTHODOX",
+              "LEFT_ARM_WRIST_SPIN"
+            ],
+            "nullable": true,
+            "description": "null = does not bowl"
+          },
+          "jerseyNumber": {
+            "type": "object",
+            "example": 7,
+            "nullable": true
+          },
+          "dateOfBirth": {
+            "type": "object",
+            "example": "1998-04-15",
+            "nullable": true,
+            "description": "Private: shown only to village admins and the player"
+          },
+          "self": {
+            "type": "boolean",
+            "default": false
+          },
+          "displayName": {
+            "type": "string",
+            "example": "Ravi Kumar"
+          },
+          "confirmNotDuplicate": {
+            "type": "boolean",
+            "default": false
+          }
+        }
+      },
+      "UpdatePlayerDto": {
+        "type": "object",
+        "properties": {
+          "primaryRole": {
+            "type": "string",
+            "enum": [
+              "BATTER",
+              "BOWLER",
+              "ALL_ROUNDER",
+              "WICKET_KEEPER"
+            ],
+            "default": "BATTER"
+          },
+          "battingStyle": {
+            "type": "string",
+            "enum": [
+              "RIGHT_HAND",
+              "LEFT_HAND"
+            ],
+            "nullable": true
+          },
+          "bowlingStyle": {
+            "type": "string",
+            "enum": [
+              "RIGHT_ARM_FAST",
+              "RIGHT_ARM_MEDIUM",
+              "RIGHT_ARM_OFF_SPIN",
+              "RIGHT_ARM_LEG_SPIN",
+              "LEFT_ARM_FAST",
+              "LEFT_ARM_MEDIUM",
+              "LEFT_ARM_ORTHODOX",
+              "LEFT_ARM_WRIST_SPIN"
+            ],
+            "nullable": true,
+            "description": "null = does not bowl"
+          },
+          "jerseyNumber": {
+            "type": "object",
+            "example": 7,
+            "nullable": true
+          },
+          "dateOfBirth": {
+            "type": "object",
+            "example": "1998-04-15",
+            "nullable": true,
+            "description": "Private: shown only to village admins and the player"
+          },
+          "displayName": {
+            "type": "string",
+            "example": "Ravi Kumar"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ACTIVE",
+              "INACTIVE"
+            ],
+            "description": "Village admins only. Inactive players cannot be added to teams."
+          }
+        }
+      },
+      "LinkPlayerDto": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "description": "An approved member of the village who has no player profile there yet"
+          }
+        },
+        "required": [
+          "userId"
+        ]
+      },
+      "CreateTeamDto": {
+        "type": "object",
+        "properties": {
+          "description": {
+            "type": "object",
+            "nullable": true
+          },
+          "villageId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "example": "Rampur Warriors"
+          }
+        },
+        "required": [
+          "villageId",
+          "name"
+        ]
+      },
+      "CreateVillageTeamDto": {
+        "type": "object",
+        "properties": {
+          "description": {
+            "type": "object",
+            "nullable": true
+          },
+          "name": {
+            "type": "string",
+            "example": "Rampur Warriors"
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "UpdateTeamDto": {
+        "type": "object",
+        "properties": {
+          "description": {
+            "type": "object",
+            "nullable": true
+          },
+          "name": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ACTIVE",
+              "INACTIVE"
+            ]
+          },
+          "captainPlayerId": {
+            "type": "object",
+            "nullable": true,
+            "description": "Must be a current squad player; null clears the captain"
+          },
+          "ownerUserId": {
+            "type": "string",
+            "description": "Hand the team to another approved village member (team owner or village admin)"
+          }
+        }
+      },
+      "AddTeamPlayerDto": {
+        "type": "object",
+        "properties": {
+          "playerId": {
+            "type": "string"
+          },
+          "jerseyNumber": {
+            "type": "object",
+            "nullable": true,
+            "description": "Team-specific jersey number; defaults to the player's own"
+          },
+          "makeCaptain": {
+            "type": "boolean",
+            "default": false
+          }
+        },
+        "required": [
+          "playerId"
+        ]
+      },
+      "UpdateTeamPlayerDto": {
+        "type": "object",
+        "properties": {
+          "jerseyNumber": {
+            "type": "object",
+            "nullable": true
+          }
+        },
+        "required": [
+          "jerseyNumber"
+        ]
+      },
+      "MatchRulesDto": {
+        "type": "object",
+        "properties": {
+          "wideRuns": {
+            "type": "number",
+            "default": 1
+          },
+          "noBallRuns": {
+            "type": "number",
+            "default": 1
+          },
+          "wideIsReball": {
+            "type": "boolean",
+            "default": true
+          },
+          "noBallIsReball": {
+            "type": "boolean",
+            "default": true
+          },
+          "freeHitOnNoBall": {
+            "type": "boolean",
+            "default": true
+          },
+          "maxOversPerBowler": {
+            "type": "object",
+            "nullable": true,
+            "description": "null = no limit"
+          },
+          "lastManStands": {
+            "type": "boolean",
+            "default": false
+          }
+        }
+      },
+      "CreateMatchDto": {
+        "type": "object",
+        "properties": {
+          "teamAId": {
+            "type": "string",
+            "description": "Your team (side A): one you own or captain, or of a village you administer"
+          },
+          "teamBId": {
+            "type": "string",
+            "description": "The opponent (side B). Same village: scheduled immediately; another village: invited."
+          },
+          "scheduledAt": {
+            "type": "string",
+            "example": "2027-01-14T09:30:00+05:30"
+          },
+          "venue": {
+            "type": "string",
+            "example": "ZP High School Ground"
+          },
+          "overs": {
+            "type": "number",
+            "example": 10,
+            "description": "5, 6, 10, 15, 20 or any custom number of overs (1-50)"
+          },
+          "title": {
+            "type": "string",
+            "example": "Sankranti Friendly",
+            "description": "Defaults to \"Team A vs Team B\""
+          },
+          "description": {
+            "type": "object",
+            "nullable": true
+          },
+          "ballsPerOver": {
+            "type": "number",
+            "default": 6
+          },
+          "playersPerSide": {
+            "type": "number",
+            "default": 11,
+            "description": "Playing XI size; village matches often play 8 or 9 a side"
+          },
+          "maxGuestsPerTeam": {
+            "type": "number",
+            "default": 2,
+            "description": "Guest players (not in the team squad) allowed per team"
+          },
+          "rules": {
+            "$ref": "#/components/schemas/MatchRulesDto"
+          },
+          "visibility": {
+            "type": "string",
+            "enum": [
+              "PUBLIC",
+              "PRIVATE"
+            ],
+            "default": "PUBLIC"
+          }
+        },
+        "required": [
+          "teamAId",
+          "teamBId",
+          "scheduledAt",
+          "venue",
+          "overs"
+        ]
+      },
+      "UpdateMatchDto": {
+        "type": "object",
+        "properties": {
+          "scheduledAt": {
+            "type": "string",
+            "example": "2027-01-14T09:30:00+05:30"
+          },
+          "venue": {
+            "type": "string",
+            "example": "ZP High School Ground"
+          },
+          "overs": {
+            "type": "number",
+            "example": 10,
+            "description": "5, 6, 10, 15, 20 or any custom number of overs (1-50)"
+          },
+          "title": {
+            "type": "string",
+            "example": "Sankranti Friendly",
+            "description": "Defaults to \"Team A vs Team B\""
+          },
+          "description": {
+            "type": "object",
+            "nullable": true
+          },
+          "ballsPerOver": {
+            "type": "number",
+            "default": 6
+          },
+          "playersPerSide": {
+            "type": "number",
+            "default": 11,
+            "description": "Playing XI size; village matches often play 8 or 9 a side"
+          },
+          "maxGuestsPerTeam": {
+            "type": "number",
+            "default": 2,
+            "description": "Guest players (not in the team squad) allowed per team"
+          },
+          "rules": {
+            "$ref": "#/components/schemas/MatchRulesDto"
+          },
+          "visibility": {
+            "type": "string",
+            "enum": [
+              "PUBLIC",
+              "PRIVATE"
+            ],
+            "default": "PUBLIC"
+          }
+        }
+      },
+      "RespondInvitationDto": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "ACCEPT",
+              "DECLINE"
+            ]
+          },
+          "note": {
+            "type": "string",
+            "description": "Reason (recommended when declining)"
+          }
+        },
+        "required": [
+          "action"
+        ]
+      },
+      "ChangeOpponentDto": {
+        "type": "object",
+        "properties": {
+          "teamId": {
+            "type": "string",
+            "description": "A new opponent team, after the previous one declined or did not answer"
+          }
+        },
+        "required": [
+          "teamId"
+        ]
+      },
+      "SquadDto": {
+        "type": "object",
+        "properties": {
+          "side": {
+            "type": "string",
+            "enum": [
+              "A",
+              "B"
+            ]
+          },
+          "playing": {
+            "description": "Playing XI in batting order (exactly playersPerSide before the toss)",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "substitutes": {
+            "default": [],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "captainPlayerId": {
+            "type": "object",
+            "nullable": true
+          },
+          "wicketKeeperPlayerId": {
+            "type": "object",
+            "nullable": true
+          }
+        },
+        "required": [
+          "side",
+          "playing"
+        ]
+      },
+      "AssignScorerDto": {
+        "type": "object",
+        "properties": {
+          "side": {
+            "type": "string",
+            "enum": [
+              "A",
+              "B"
+            ]
+          },
+          "userId": {
+            "type": "string",
+            "description": "An approved member of the team's village"
+          }
+        },
+        "required": [
+          "side",
+          "userId"
+        ]
+      },
+      "OfficialDto": {
+        "type": "object",
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": [
+              "UMPIRE",
+              "THIRD_UMPIRE",
+              "REFEREE"
+            ]
+          },
+          "userId": {
+            "type": "string",
+            "description": "Platform user, if the official has an account"
+          },
+          "displayName": {
+            "type": "string",
+            "description": "Name, required when there is no userId"
+          }
+        },
+        "required": [
+          "role"
+        ]
+      },
+      "SetOfficialsDto": {
+        "type": "object",
+        "properties": {
+          "officials": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OfficialDto"
+            }
+          }
+        },
+        "required": [
+          "officials"
+        ]
+      },
+      "TossDto": {
+        "type": "object",
+        "properties": {
+          "wonBy": {
+            "type": "string",
+            "enum": [
+              "A",
+              "B"
+            ]
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "BAT",
+              "BOWL"
+            ]
+          }
+        },
+        "required": [
+          "wonBy",
+          "decision"
+        ]
+      },
+      "MatchStatusDto": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "CANCEL",
+              "ABANDON",
+              "INTERRUPT",
+              "RESUME"
+            ]
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "action"
+        ]
+      },
+      "WicketDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "BOWLED",
+              "CAUGHT",
+              "LBW",
+              "RUN_OUT",
+              "STUMPED",
+              "HIT_WICKET",
+              "OBSTRUCTING_THE_FIELD",
+              "HIT_BALL_TWICE"
+            ]
+          },
+          "dismissedPlayerId": {
+            "type": "string",
+            "description": "The striker, or for a run-out either batter"
+          },
+          "fielderId": {
+            "type": "object",
+            "nullable": true,
+            "description": "Catcher, run-out fielder or wicket-keeper (fielding XI or substitute)"
+          }
+        },
+        "required": [
+          "kind",
+          "dismissedPlayerId"
+        ]
+      },
+      "DeliveryDto": {
+        "type": "object",
+        "properties": {
+          "clientEventId": {
+            "type": "string",
+            "description": "A new UUID per delivery, generated by the scoring device; resending it never records the ball twice"
+          },
+          "expectedSeq": {
+            "type": "number",
+            "description": "lastSeq the scorer last saw; if the innings has moved on, 409 STALE_SCORE"
+          },
+          "strikerId": {
+            "type": "string"
+          },
+          "nonStrikerId": {
+            "type": "object",
+            "nullable": true,
+            "description": "null only for a lone last batter (last man stands)"
+          },
+          "bowlerId": {
+            "type": "string"
+          },
+          "runsBat": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 7,
+            "description": "Runs off the bat (incl. boundaries); 0 for wides, byes, leg-byes"
+          },
+          "extraType": {
+            "type": "string",
+            "enum": [
+              "NONE",
+              "WIDE",
+              "NO_BALL",
+              "BYE",
+              "LEG_BYE"
+            ],
+            "default": "NONE"
+          },
+          "extraRuns": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 7,
+            "description": "Byes / leg-byes, runs run off a wide, or byes off a no-ball. Penalty runs are added by the server from the match rules."
+          },
+          "wicket": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WicketDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "clientEventId",
+          "strikerId",
+          "bowlerId",
+          "runsBat",
+          "extraType",
+          "extraRuns"
+        ]
+      },
+      "RetirementDto": {
+        "type": "object",
+        "properties": {
+          "clientEventId": {
+            "type": "string"
+          },
+          "expectedSeq": {
+            "type": "number"
+          },
+          "playerId": {
+            "type": "string",
+            "description": "A batter at the crease"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "RETIRED_HURT",
+              "RETIRED_OUT"
+            ],
+            "description": "Retired hurt may bat again later; retired out counts as a wicket"
+          }
+        },
+        "required": [
+          "clientEventId",
+          "playerId",
+          "kind"
+        ]
+      },
+      "UndoDto": {
+        "type": "object",
+        "properties": {
+          "expectedSeq": {
+            "type": "number",
+            "description": "lastSeq the scorer sees; protects against undoing a ball they have not seen"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "expectedSeq"
+        ]
+      },
+      "CorrectionDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "example": "Was a leg-bye, not off the bat"
+          },
+          "runsBat": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 7
+          },
+          "extraType": {
+            "type": "string",
+            "enum": [
+              "NONE",
+              "WIDE",
+              "NO_BALL",
+              "BYE",
+              "LEG_BYE"
+            ]
+          },
+          "extraRuns": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 7
+          },
+          "wicketKind": {
+            "type": "string",
+            "enum": [
+              "BOWLED",
+              "CAUGHT",
+              "LBW",
+              "RUN_OUT",
+              "STUMPED",
+              "HIT_WICKET",
+              "OBSTRUCTING_THE_FIELD",
+              "HIT_BALL_TWICE"
+            ],
+            "description": "Only if the ball already has a wicket (same batter out)"
+          },
+          "fielderId": {
+            "type": "object",
+            "nullable": true
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
+      "CloseInningsDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "example": "Bad light: innings closed by agreement"
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
+      "MarkReadDto": {
+        "type": "object",
+        "properties": {
+          "ids": {
+            "description": "Notification ids; omit to mark all as read",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "AdminUserStatusDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ACTIVE",
+              "SUSPENDED"
+            ]
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "reason"
+        ]
+      },
+      "AdminVillageStatusDto": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "SUSPEND",
+              "REACTIVATE"
+            ]
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "action",
+          "reason"
+        ]
+      },
+      "ResolveVillageReviewDto": {
+        "type": "object",
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "APPROVE",
+              "REJECT_AS_DUPLICATE"
+            ]
+          },
+          "duplicateOfVillageId": {
+            "type": "string",
+            "description": "Required for REJECT_AS_DUPLICATE: the original village"
+          },
+          "note": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "decision",
+          "note"
+        ]
+      },
+      "ResolveAccessRequestDto": {
+        "type": "object",
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "GRANT_ADMIN",
+              "TRANSFER_OWNERSHIP",
+              "REJECT"
+            ]
+          },
+          "note": {
+            "type": "string"
+          },
+          "keepPreviousOwnerAsAdmin": {
+            "type": "boolean",
+            "default": false,
+            "description": "TRANSFER_OWNERSHIP: keep the previous owner as an ADMIN"
+          }
+        },
+        "required": [
+          "decision",
+          "note"
+        ]
+      },
+      "UpdateSettingDto": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "number",
+            "example": 0.45
+          }
+        },
+        "required": [
+          "value"
+        ]
+      }
+    }
+  }
+}

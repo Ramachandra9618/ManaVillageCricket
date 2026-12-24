@@ -1,0 +1,22 @@
+[Unit]
+Description=Mana Village Cricket website (Next.js)
+After=network-online.target mvc-api.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=mvc
+Group=mvc
+WorkingDirectory=/opt/mvc/app/apps/web
+EnvironmentFile=/etc/mvc/web.env
+ExecStart=/usr/bin/npx next start -H 127.0.0.1 -p 3000
+Restart=always
+RestartSec=3
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/mvc
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
