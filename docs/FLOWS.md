@@ -67,31 +67,29 @@ sequenceDiagram
     actor U as User
     participant App as Website / Android
     participant API
-    Note over U,API: Sign up (first time) or Forgot PIN: OTP once
-    U->>App: Enter mobile number (+91…)
-    App->>API: POST /auth/send-otp
-    API-->>U: 6-digit OTP by SMS<br/>(dev: shown on screen)
-    U->>App: Enter OTP
-    App->>API: POST /auth/verify-otp
+    Note over U,API: Sign up (once): no SMS
+    U->>App: Mobile number + name + 4-digit PIN (twice)
+    App->>API: POST /auth/signup
     API-->>App: Session (access + refresh token)
-    App->>U: Create your 4-digit PIN (enter twice)
-    App->>API: POST /auth/pin
-    alt New user
-        App->>U: Ask for full name (profile)
-    end
     App->>U: Dashboard "My cricket"
-    Note over U,API: Every later login: no SMS
+    Note over U,API: Every login
     U->>App: Mobile number + PIN
     App->>API: POST /auth/login-pin
     API-->>App: Session
 ```
 
-* **Sign up** with an OTP, then create a **4-digit PIN**. **Every later login** is mobile number + PIN, so SMS is only used for sign-up and a forgotten PIN.
-* **Wrong PINs:** 5 in a row lock PIN login for 15 minutes; OTP login still works.
-* **Forgot PIN?** Verify with an OTP, then choose a new PIN. Your other devices are logged out.
+* **Sign up** with mobile number, name and a **4-digit PIN**. There's no SMS. A number that's already registered can't be signed up again.
+* **Every login** is mobile number + PIN.
+* **Wrong PINs:** 5 in a row lock PIN login for 15 minutes.
+* **Forgot PIN?**
+  1. Ask your **village admin**. They open the village → Manage → Members and tap **Reset PIN** next to your name, then tell you the **6-digit code** shown.
+  2. On the login page, tap **Forgot PIN?** and enter your number, the code and a new PIN. Your other devices are logged out.
+  3. The code works once, for 24 hours.
+  4. Village admins reset ordinary members; the owner also resets admins. Only a platform admin resets an owner's PIN.
+* **SMS codes** can be switched on later with `PHONE_VERIFICATION=sms`. Sign-up and "Forgot PIN?" then use a code by SMS.
 * **Change PIN:** on the Profile page, with the current PIN.
 * **Easy PINs are refused,** such as 1111 or 1234. PINs are stored hashed, never in plain text.
-* The OTP expires after 5 minutes. A user gets 5 attempts per OTP, and a resend is possible after 30 seconds.
+* With SMS codes on: the OTP expires after 5 minutes, allows 5 attempts, and can be resent after 30 seconds.
 * The website keeps tokens in secure cookies, never visible to JavaScript. Android stores them in secure storage.
 * **A full name is required** before you can create villages, players or teams.
 

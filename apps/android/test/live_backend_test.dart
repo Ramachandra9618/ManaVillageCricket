@@ -19,7 +19,12 @@ import 'package:mana_village_cricket/api/token_store.dart';
 /// Requires a development backend with OTP_DEV_ECHO=true:
 ///   flutter test --dart-define=LIVE_API=http://localhost:4000/api/v1 test/live_backend_test.dart
 /// (or a test backend, e.g. on port 4200 against the *_test database).
+///
+/// LIVE_MODE must match the backend's PHONE_VERIFICATION (GET /auth/options): the OTP tests need "sms" (the default);
+/// the no-SMS sign-up / admin PIN reset test needs a backend started with PHONE_VERIFICATION=none:
+///   flutter test --dart-define=LIVE_API=http://localhost:4200/api/v1 --dart-define=LIVE_MODE=none test/live_backend_test.dart
 const liveApi = String.fromEnvironment('LIVE_API');
+const liveMode = String.fromEnvironment('LIVE_MODE', defaultValue: 'sms');
 
 String uniquePhone(int i) => '95${(DateTime.now().millisecondsSinceEpoch % 10000000 * 10 + i).toString().padLeft(8, '0').substring(0, 8)}';
 String letters(int n) => n.toString().split('').map((d) => 'abcdefghij'[int.parse(d)]).join();
@@ -39,7 +44,73 @@ Future<(AuthRepository, VillageRepository)> signUp(String phone, String name) as
 }
 
 void main() {
-  final skip = liveApi.isEmpty ? 'Set --dart-define=LIVE_API=<backend url> to run' : null;
+  final noApi = liveApi.isEmpty ? 'Set --dart-define=LIVE_API=<backend url> to run' : null;
+  final skip = noApi ?? (liveMode == 'sms' ? null : 'Needs a backend with SMS verification (LIVE_MODE=sms)');
+  final skipNone = noApi ?? (liveMode == 'none' ? null : 'Needs a backend with PHONE_VERIFICATION=none (LIVE_MODE=none)');
+
+  test('no SMS: sign up with a PIN, join a village, forgotten PIN reset with a code from the owner', () async {
+    final run = letters(DateTime.now().millisecondsSinceEpoch % 100000000);
+    AuthRepository device() => AuthRepository(ApiClient(baseUrl: liveApi, tokens: MemoryTokenStore()));
+    final ownerAuth = device();
+    expect(await ownerAuth.phoneVerification(), 'none');
+
+    // OTP endpoints are switched off.
+    await expectLater(ownerAuth.sendOtp(uniquePhone(5)),
+        throwsA(isA<ApiException>().having((e) => e.status, 'status', 403).having((e) => e.code, 'code', 'PHONE_VERIFICATION_OFF')));
+
+    final ownerPhone = uniquePhone(5);
+    final owner = await ownerAuth.signUp(phone: ownerPhone, fullName: 'Ravi Kumar', pin: '2580');
+    expect(owner.profileComplete, isTrue);
+    expect(owner.pinSet, isTrue);
+    expect((await ownerAuth.me()).user.fullName, 'Ravi Kumar');
+    await expectLater(device().signUp(phone: ownerPhone, fullName: 'Someone Else', pin: '3691'),
+        throwsA(isA<ApiException>().having((e) => e.status, 'status', 409).having((e) => e.code, 'code', 'PHONE_REGISTERED')));
+    await expectLater(device().signUp(phone: uniquePhone(7), fullName: 'Weak Pin', pin: '1234'),
+        throwsA(isA<ApiException>().having((e) => e.code, 'code', 'WEAK_PIN')));
+
+    // The owner logs in on another device with the PIN and registers a village.
+    final ownerDevice = device();
+    expect((await ownerDevice.loginWithPin(ownerPhone, '2580')).id, owner.id);
+    final ownerVillages = VillageRepository(ownerDevice.api);
+    final nalgonda = (await ownerVillages.districts('TG')).singleWhere((d) => d.name == 'Nalgonda');
+    final miryalaguda = (await ownerVillages.mandals(nalgonda.code)).singleWhere((m) => m.name == 'Miryalaguda');
+    final created = await ownerVillages.register(VillageInput(name: 'Nosms $run', stateCode: 'TG', districtCode: nalgonda.code, mandalCode: miryalaguda.code));
+    final village = (created as Registered).village;
+
+    // A member signs up, joins and is approved.
+    final memberPhone = uniquePhone(6);
+    final memberAuth = device();
+    final member = await memberAuth.signUp(phone: memberPhone, fullName: 'Suresh Reddy', pin: '3691');
+    final memberVillages = VillageRepository(memberAuth.api);
+    await memberVillages.join(village.id);
+    final pending = await ownerVillages.members(village.id, status: 'PENDING');
+    expect(pending.items.single.userId, member.id);
+    await ownerVillages.decide(village.id, pending.items.single.membershipId, 'APPROVE');
+
+    // Members cannot issue codes, and nobody resets themselves.
+    await expectLater(memberVillages.issuePinReset(village.id, owner.id), throwsA(isA<ApiException>().having((e) => e.status, 'status', 403)));
+    await expectLater(ownerVillages.issuePinReset(village.id, owner.id), throwsA(isA<ApiException>().having((e) => e.status, 'status', 403)));
+
+    // The member forgot the PIN: the owner issues a one-time code.
+    final reset = await ownerVillages.issuePinReset(village.id, member.id);
+    expect(reset.code, matches(RegExp(r'^\d{6}$')));
+    expect(reset.userId, member.id);
+    expect(reset.displayName, 'Suresh Reddy');
+    expect(reset.expiresAt.isAfter(DateTime.now()), isTrue);
+
+    final wrong = reset.code == '000000' ? '111111' : '000000';
+    await expectLater(device().resetPinWithCode(phone: memberPhone, code: wrong, pin: '4826'),
+        throwsA(isA<ApiException>().having((e) => e.status, 'status', 401).having((e) => e.code, 'code', 'INVALID_CREDENTIALS')));
+    final resetDevice = device();
+    expect((await resetDevice.resetPinWithCode(phone: memberPhone, code: reset.code, pin: '4826')).id, member.id);
+    expect((await resetDevice.me()).user.id, member.id);
+    // The code works once.
+    await expectLater(device().resetPinWithCode(phone: memberPhone, code: reset.code, pin: '5937'), throwsA(isA<ApiException>().having((e) => e.status, 'status', 401)));
+
+    // The new PIN logs in; the old one is refused.
+    expect((await device().loginWithPin(memberPhone, '4826')).id, member.id);
+    await expectLater(device().loginWithPin(memberPhone, '3691'), throwsA(isA<ApiException>().having((e) => e.code, 'code', 'INVALID_CREDENTIALS')));
+  }, skip: skipNone, timeout: const Timeout(Duration(minutes: 1)));
 
   test('sign up, register a village, block the duplicate, request and approve membership', () async {
     final run = letters(DateTime.now().millisecondsSinceEpoch % 100000000);

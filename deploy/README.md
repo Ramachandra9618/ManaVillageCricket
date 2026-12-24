@@ -4,12 +4,11 @@
 > 1. **Recommended: free hosted services** (Vercel + Render + Neon). Nothing to install or manage; see **[FREE_HOSTING.md](FREE_HOSTING.md)**.
 > 2. **Your own Linux server** (Oracle Cloud free VM or any VPS): this page.
 
-Everything runs on **one free Linux server**: the API, the website, PostgreSQL, and Caddy for automatic HTTPS. Sign-up codes are sent by SMS from **your own Android phone** through the open-source SMS Gateway app. The monthly cost is **₹0**.
+Everything runs on **one free Linux server**: the API, the website, PostgreSQL, and Caddy for automatic HTTPS. People sign up with their mobile number, name and a PIN; there are no SMS codes. A forgotten PIN is reset with a one-time code from a village admin. The monthly cost is **₹0**.
 
 ```
 Phones / browsers ──HTTPS──▶ Caddy (:443) ──▶ website  (Next.js, 127.0.0.1:3000)
                                          └──▶ API      (NestJS, 127.0.0.1:4000) ──▶ PostgreSQL 16
-                                                     └──▶ SMS Gateway cloud ──▶ your Android phone ──SMS──▶ user
 ```
 
 | What | Free option used here |
@@ -17,7 +16,7 @@ Phones / browsers ──HTTPS──▶ Caddy (:443) ──▶ website  (Next.js,
 | Server | Oracle Cloud "Always Free" Ampere A1 VM (Ubuntu 24.04) |
 | Web address | DuckDNS subdomain, e.g. `manacricket.duckdns.org`. Any domain works |
 | HTTPS certificate | Let's Encrypt, obtained and renewed automatically by Caddy |
-| SMS for sign-up codes | "SMS Gateway for Android" app (sms-gate.app) on a phone with a SIM |
+| Sign-up | Mobile number + name + PIN, no SMS (optional SMS codes: step 6) |
 
 Time needed: about 1 hour the first time.
 
@@ -77,7 +76,9 @@ This does the following:
 * Installs both services, so they start on boot and restart after a crash.
 * Schedules a daily database backup.
 
-## 6. Set up the SMS phone
+## 6. Optional: SMS codes at sign-up
+Skip this unless you want each number checked by SMS. Without it, people sign up with number, name and PIN, and village admins reset forgotten PINs. To use SMS, set `PHONE_VERIFICATION=sms` in `/etc/mvc/api.env` and set up the phone below.
+
 
 1. On an Android phone with a SIM, preferably one that stays plugged in at home, install **SMS Gateway for Android** from the Play Store or https://sms-gate.app.
 2. Open the app:

@@ -30,7 +30,7 @@ export default defineConfig({
       timeout: 180_000,
       reuseExistingServer: false,
       // Cooldown and rate limits are covered by backend integration tests; relaxed here so flows can log in repeatedly.
-      env: { NODE_ENV: 'test', PORT: String(API_PORT), OTP_DEV_ECHO: 'true', RATE_LIMIT_ENABLED: 'false', OTP_RESEND_COOLDOWN_SECONDS: '0', OTP_MAX_SENDS_PER_HOUR: '100', CORS_ORIGINS: `http://localhost:${WEB_PORT}` },
+      env: { NODE_ENV: 'test', PORT: String(API_PORT), OTP_DEV_ECHO: 'true', RATE_LIMIT_ENABLED: 'false', OTP_RESEND_COOLDOWN_SECONDS: '0', OTP_MAX_SENDS_PER_HOUR: '100', CORS_ORIGINS: `http://localhost:${WEB_PORT}`, PHONE_VERIFICATION: 'none' },
     },
     {
       // Own build folder, so a running `next dev` (.next/) is not disturbed.

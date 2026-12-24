@@ -27,16 +27,14 @@ services:
         generateValue: true
       - key: OTP_DEV_ECHO
         value: "false"
-      - key: SMS_PROVIDER
-        value: android-gateway
+      # Sign-up with number + name + PIN, no SMS; a forgotten PIN is reset with a code from a village admin.
+      # For SMS codes later: PHONE_VERIFICATION=sms, SMS_PROVIDER=android-gateway, SMS_GATEWAY_USERNAME/PASSWORD.
+      - key: PHONE_VERIFICATION
+        value: none
       # Filled in on the Render dashboard (deploy/FREE_HOSTING.md):
       - key: DATABASE_URL
         sync: false
       - key: CORS_ORIGINS
         sync: false
       - key: BFF_SHARED_SECRET
-        sync: false
-      - key: SMS_GATEWAY_USERNAME
-        sync: false
-      - key: SMS_GATEWAY_PASSWORD
         sync: false

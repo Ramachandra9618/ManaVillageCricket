@@ -476,3 +476,4 @@ th { color: var(--muted); font-weight: 700; font-size: 0.78rem; text-transform: 
 .chip { border: 1px solid var(--border); background: var(--surface); border-radius: 999px; padding: 0.3rem 0.75rem; font-size: 0.85rem; cursor: pointer; color: inherit; }
 .chip[aria-pressed="true"] { background: var(--primary, #1d5c3a); border-color: var(--primary, #1d5c3a); color: #fff; }
 .stat-heading { margin: 0.5rem 0 -0.3rem; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+.reset-code { font-size: 2rem; font-weight: 800; letter-spacing: 0.3em; text-align: center; margin: 0.5rem 0; font-variant-numeric: tabular-nums; }

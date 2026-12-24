@@ -1,4 +1,4 @@
-import { createHmac, randomBytes, scrypt, timingSafeEqual } from 'crypto';
+import { createHmac, randomBytes, randomInt, scrypt, timingSafeEqual } from 'crypto';
 import { promisify } from 'util';
 
 const scryptAsync = promisify(scrypt) as (password: Buffer, salt: Buffer, keylen: number, options: { N: number; r: number; p: number }) => Promise<Buffer>;
@@ -34,4 +34,16 @@ export async function verifyPin(pin: string, stored: string | null, pepper: stri
   const expected = Buffer.from(hashText ?? '', 'base64url');
   const actual = await scryptAsync(createHmac('sha256', pepper).update(pin).digest(), Buffer.from(saltText ?? '', 'base64url'), 32, { N: Number(n) || N, r: 8, p: 1 });
   return !!stored && expected.length === actual.length && timingSafeEqual(expected, actual);
+}
+
+export const RESET_CODE_TTL_HOURS = 24;
+export const RESET_CODE_MAX_ATTEMPTS = 5;
+
+/** A 6-digit one-time PIN reset code, and its stored form (HMAC bound to the user, so a code fits one account). */
+export function newResetCode(): string {
+  return String(randomInt(0, 1_000_000)).padStart(6, '0');
+}
+
+export function hashResetCode(userId: string, code: string, pepper: string): string {
+  return createHmac('sha256', pepper).update(`pin-reset:${userId}:${code}`).digest('hex');
 }

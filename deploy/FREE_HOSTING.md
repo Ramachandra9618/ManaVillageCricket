@@ -4,7 +4,7 @@ Every site below lets you **sign in with GitHub**, and **none needs a card**. Ti
 
 ```
 Browsers ──▶ Vercel (website, Next.js)  ──server calls──▶ Render (API + live scores) ──▶ Neon (PostgreSQL)
-Android app ─────────────────────────────────────────────▶ Render                    └─▶ SMS Gateway ─▶ your phone ─▶ SMS
+Android app ─────────────────────────────────────────────▶ Render
 UptimeRobot pings Render every 5 minutes so the free API never falls asleep.
 ```
 
@@ -14,7 +14,6 @@ UptimeRobot pings Render every 5 minutes so the free API never falls asleep.
 | **Render** (render.com) | API and live score updates | Sleeps after 15 minutes without traffic; UptimeRobot prevents that. 750 hours a month, enough for one service running non-stop |
 | **Vercel** (vercel.com) | Website | Never sleeps |
 | **UptimeRobot** (uptimerobot.com) | Keep-awake ping | 50 free monitors |
-| **SMS Gateway for Android** (sms-gate.app) | Sign-up and forgot-PIN codes | Free; uses your SIM's normal SMS plan |
 
 You'll need **one random secret** shared by Render and Vercel. Make it now and keep it in Notepad until step 4:
 ```powershell
@@ -36,11 +35,15 @@ Call it **BFF secret**.
    2. Copy the connection string. It looks like `postgresql://neondb_owner:xxxx@ep-xxx.ap-southeast-1.aws.neon.tech/neondb?sslmode=require`.
    3. Call it **DATABASE_URL**.
 
-## 2. SMS phone
-1. On an Android phone with a SIM, install **SMS Gateway for Android** from the Play Store or https://sms-gate.app.
-2. Allow SMS permission, turn **Cloud server** on, and tap **Online**.
-3. Note the **username** and **password** the app shows.
-4. Set the app's battery use to **Unrestricted** (Android settings → Apps → SMS Gateway → Battery). Keep the phone charged and connected.
+## 2. How people sign up (no SMS)
+Nothing to set up: there are **no SMS codes**.
+* **Sign up:** mobile number, name and a 4-digit PIN.
+* **Log in:** mobile number and PIN.
+* **Forgot PIN:** the person asks their **village admin**. The admin opens the village → **Manage → Members** and taps **Reset PIN** next to the person's name, then tells them the 6-digit code shown.
+  * The code works once, for 24 hours.
+  * The person taps **Forgot PIN?** on the login page and enters their number, the code and a new PIN.
+  * Village admins reset ordinary members, and the owner also resets admins. Only a platform admin (you) can reset an owner's PIN, from **Admin → Users**.
+* **SMS codes later?** See "Turning on SMS codes" at the end of this guide.
 
 ## 3. API: Render
 1. Go to **https://render.com** and choose **Get Started → GitHub**. Let Render see the **ManaVillageCricket** repository.
@@ -52,8 +55,6 @@ Call it **BFF secret**.
    | `DATABASE_URL` | the Neon connection string from step 1 |
    | `CORS_ORIGINS` | `https://example.com` for now |
    | `BFF_SHARED_SECRET` | your **BFF secret** |
-   | `SMS_GATEWAY_USERNAME` | from the app |
-   | `SMS_GATEWAY_PASSWORD` | from the app |
 4. Click **Apply**. The first build takes about 5 minutes. It then creates all the tables, including the official LGD state, district and mandal lists.
 5. When it says **Live**, copy the service address, for example `https://mana-village-cricket-api.onrender.com`. Call it **API address**.
 6. Check it by opening `https://<API address>/api/v1/health` in a browser. It should show `{"status":"ok",…}`.
@@ -86,7 +87,7 @@ Call it **BFF secret**.
 3. This check doesn't touch the database, so Neon can still pause when nobody is using the app.
 
 ## 7. Try it, and make yourself admin
-1. Open your **Website address**, tap **New here? Sign up with OTP**, and sign up with your own number. The code comes by SMS from your gateway phone. Then create your PIN and enter your name.
+1. Open your **Website address**, tap **New here? Create an account**, and sign up with your own number, your name and a PIN.
 2. Make yourself platform admin. On your computer, in PowerShell:
    ```powershell
    cd "C:\Users\rama.chandra_homelan\Documents\mana village circket\services\backend"
@@ -119,7 +120,7 @@ Push to GitHub (`git push`), and **both Render and Vercel redeploy automatically
 | Problem | Where to look |
 |---|---|
 | Website shows "server is unreachable" | Render → service → **Logs**. Is it Live? Is `BACKEND_URL` on Vercel correct? |
-| No SMS arrives | Render logs show "SMS gateway …". Check the phone is Online in the app and the username and password are right |
+| Someone forgot their PIN | Their village admin: village → Manage → Members → **Reset PIN**. For a village owner: you, from Admin → Users |
 | Live scores don't update instantly | `CORS_ORIGINS` on Render must be exactly the website address; `NEXT_PUBLIC_LIVE_URL` on Vercel must be the API address. Redeploy Vercel after changing it, since it's built into the page |
 | API slow on the first visit | UptimeRobot isn't pinging: check the monitor |
 
@@ -127,3 +128,14 @@ Push to GitHub (`git push`), and **both Render and Vercel redeploy automatically
 * About 0.5 GB of data on Neon's free plan: tens of thousands of matches.
 * Render's free instance has 512 MB of memory, plenty for village-scale traffic.
 * When you outgrow them, move to Render or Neon paid plans (from about $7 a month), Railway, or a VPS. The `deploy/README.md` kit works unchanged on a VPS; the code doesn't change.
+
+## Turning on SMS codes (optional, later)
+To check that each number really belongs to the person signing up:
+1. Set up the free **SMS Gateway for Android** app on a phone with a SIM. Turn **Cloud server** on, note the username and password, and set its battery use to Unrestricted.
+2. On Render, set:
+   * `PHONE_VERIFICATION=sms`
+   * `SMS_PROVIDER=android-gateway`
+   * `SMS_GATEWAY_USERNAME` and `SMS_GATEWAY_PASSWORD`, from the app.
+3. Then save.
+
+Sign-up and "Forgot PIN?" then use a code by SMS. The website and app switch automatically.

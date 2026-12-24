@@ -88,6 +88,19 @@ export async function loginWithPin(phone: string, pin: string) {
   return data as { user: import('@mvc/shared-types').UserDto; isNewUser: boolean };
 }
 
+async function sessionCall(path: string, body: unknown) {
+  const res = await fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+  const data = await res.json();
+  if (!res.ok) throw new ApiError(res.status, data.code, data.message, data.details);
+  return data as { user: import('@mvc/shared-types').UserDto; isNewUser: boolean };
+}
+
+/** Sign up without SMS (servers with phoneVerification "none"). */
+export const signupWithPin = (phone: string, fullName: string, pin: string) => sessionCall('/bff/auth/signup', { phone, fullName, pin });
+
+/** Forgotten PIN: the one-time code from a village admin, and a new PIN. */
+export const resetPinWithCode = (phone: string, code: string, pin: string) => sessionCall('/bff/auth/reset-pin', { phone, code, pin });
+
 export async function logout() {
   await fetch('/bff/auth/logout', { method: 'POST' });
 }

@@ -13,36 +13,32 @@ export function newPhone(): string {
   return `96${String((Date.now() % 10_000_000) * 10 + counter).padStart(8, '0').slice(-8)}`;
 }
 
-/** Logs in through the real UI. In test/dev mode the API echoes the OTP, which the page displays. */
-/** The PIN every test user creates after signing up. */
+/** The PIN every test user creates when signing up. */
 export const TEST_PIN = '2580';
 
-/** Signs up or logs in with an OTP; a new user then creates their PIN (and, with fullName, completes the profile). */
+/**
+ * Through the real UI. With a name: signs up (mobile number, name, PIN; the test servers run without SMS).
+ * Without: logs in with the number and TEST_PIN.
+ */
 export async function loginViaUi(page: Page, phone: string, fullName?: string) {
-  await page.goto('/login?mode=otp');
+  await page.goto(fullName ? '/login?mode=signup' : '/login');
   await page.waitForLoadState('networkidle');
-  // Retry until React has hydrated the controlled input (typing before hydration is discarded).
+  const submit = page.getByRole('button', { name: fullName ? 'Create account' : 'Log in', exact: true });
+  // Retry until React has hydrated the controlled inputs (typing before hydration is discarded).
   await expect(async () => {
     await page.getByLabel('Mobile number').fill(phone);
-    await expect(page.getByRole('button', { name: 'Send code' })).toBeEnabled({ timeout: 1000 });
+    if (fullName) {
+      await page.getByLabel('Full name').fill(fullName);
+      await page.getByLabel('Choose a 4-digit PIN').fill(TEST_PIN);
+      await page.getByLabel('Confirm PIN').fill(TEST_PIN);
+    } else {
+      await page.getByLabel('4-digit PIN', { exact: true }).fill(TEST_PIN);
+    }
+    await expect(submit).toBeEnabled({ timeout: 1000 });
   }).toPass();
-  await page.getByRole('button', { name: 'Send code' }).click();
-  const otp = (await page.getByTestId('dev-otp').textContent())!.trim();
-  await page.getByLabel('6-digit code').fill(otp);
-  await page.getByRole('button', { name: 'Verify and continue' }).click();
+  await submit.click();
   await page.waitForURL((url) => !url.pathname.startsWith('/login'));
-  if (new URL(page.url()).pathname === '/set-pin') {
-    await page.getByLabel('New 4-digit PIN').fill(TEST_PIN);
-    await page.getByLabel('Confirm PIN').fill(TEST_PIN);
-    await page.getByRole('button', { name: 'Save PIN' }).click();
-    await page.waitForURL((url) => url.pathname !== '/set-pin');
-  }
-  if (fullName) {
-    await expect(page.getByRole('heading', { name: 'Welcome! Tell us your name' })).toBeVisible();
-    await page.getByLabel('Full name').fill(fullName);
-    await page.getByRole('button', { name: 'Save and continue' }).click();
-    await expect(page).toHaveURL(/\/dashboard/);
-  }
+  if (fullName) await expect(page).toHaveURL(/\/dashboard/);
 }
 
 export async function fillVillage(page: Page, v: { name: string; state: string; district: string; mandal: string }) {

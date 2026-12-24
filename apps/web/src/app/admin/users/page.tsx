@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { ErrorText, fmtDate, Pager } from '@/components/ui';
 import { api, errorMessage } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
+import { ResetPinButton } from '@/components/ResetPin';
 
 export default function AdminUsersPage() {
   const { me } = useAuth();
@@ -76,6 +77,7 @@ export default function AdminUsersPage() {
                   <td className="small">{u.roles.join(', ') || '—'}</td>
                   <td className="small">{fmtDate(u.lastLoginAt)}</td>
                   <td>
+                    {u.id !== me?.user.id && u.status === 'ACTIVE' && <ResetPinButton path={`admin/users/${u.id}/pin-reset`} name={u.fullName ?? 'this user'} />}{' '}
                     {u.id !== me?.user.id &&
                       (u.status === 'ACTIVE' ? (
                         <button className="btn btn-secondary btn-small" onClick={() => setStatus(u, 'SUSPENDED')}>

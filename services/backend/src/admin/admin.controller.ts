@@ -6,6 +6,7 @@ import { SettingsService } from '../settings/settings.service';
 import { PaginationQueryDto, UpdateVillageDto } from '../villages/dto/village.dto';
 import { AccessRequestsService } from '../villages/access-requests.service';
 import { VillagesService } from '../villages/villages.service';
+import { PinResetService } from '../villages/pin-reset.service';
 import { AdminService } from './admin.service';
 import {
   AdminAccessRequestsQueryDto,
@@ -31,6 +32,7 @@ export class AdminController {
     private readonly villages: VillagesService,
     private readonly accessRequests: AccessRequestsService,
     private readonly settings: SettingsService,
+    private readonly pinReset: PinResetService,
   ) {}
 
   @Get('overview')
@@ -53,6 +55,13 @@ export class AdminController {
   @ApiOperation({ summary: 'Suspend (revokes all sessions) or reactivate a user' })
   userStatus(@Uuid('id') id: string, @Body() dto: AdminUserStatusDto, @CurrentAuth() auth: AuthContext, @ReqMeta() meta: RequestMeta) {
     return this.admin.setUserStatus(id, dto.status, dto.reason, auth, meta);
+  }
+
+  @Post('users/:id/pin-reset')
+  @RequirePermissions(PERMISSIONS.USERS_MANAGE)
+  @ApiOperation({ summary: 'One-time PIN reset code (24 h) for any user, including village owners' })
+  userPinReset(@Uuid('id') id: string, @CurrentAuth() auth: AuthContext, @ReqMeta() meta: RequestMeta) {
+    return this.pinReset.issueByPlatform(id, auth, meta);
   }
 
   // ---------- Villages ----------

@@ -49,10 +49,11 @@ http.Response? referenceData(http.Request req) {
 void main() {
   testWidgets('login validates the phone number before calling the API', (tester) async {
     var calls = 0;
-    await tester.pumpWidget(harness(const LoginScreen(), scripted((_) {
-      calls++;
+    await tester.pumpWidget(harness(const LoginScreen(), scripted((r) {
+      if (r.url.path != '/auth/options') calls++;
       return json(200, {});
     })));
+    await tester.pumpAndSettle(); // GET /auth/options: no phoneVerification, so the SMS flows
     await tester.tap(find.text('New here? Sign up with OTP'));
     await tester.pump();
     await tester.enterText(find.byKey(const Key('phoneField')), '12345');
@@ -64,6 +65,7 @@ void main() {
 
   testWidgets('login shows the API error message (e.g. cooldown)', (tester) async {
     await tester.pumpWidget(harness(const LoginScreen(), scripted((_) => json(429, {'statusCode': 429, 'code': 'OTP_COOLDOWN', 'message': 'Please wait before requesting another OTP'}))));
+    await tester.pumpAndSettle(); // GET /auth/options fails too: falls back to the SMS flows
     await tester.tap(find.text('New here? Sign up with OTP'));
     await tester.pump();
     await tester.enterText(find.byKey(const Key('phoneField')), '9876543210');

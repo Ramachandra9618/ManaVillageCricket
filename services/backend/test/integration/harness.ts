@@ -58,7 +58,7 @@ export async function createTestContext(env: Record<string, string> = {}): Promi
 /** Removes all rows except reference data (roles, permissions, settings). */
 export async function resetData(ds: DataSource) {
   await ds.query(`
-    TRUNCATE audit_logs, notifications, player_match_stats, match_results, ball_event_corrections, ball_events, innings, match_tosses, match_officials, match_scorers, match_squads, match_teams, matches,
+    TRUNCATE audit_logs, pin_reset_codes, notifications, player_match_stats, match_results, ball_event_corrections, ball_events, innings, match_tosses, match_officials, match_scorers, match_squads, match_teams, matches,
              team_players, teams, players, village_access_requests, village_duplicate_candidates, village_registration_requests,
              village_members, village_admins, villages, user_roles, user_sessions, otp_verifications, users
     RESTART IDENTITY CASCADE`);

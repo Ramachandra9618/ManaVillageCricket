@@ -4,7 +4,33 @@ import 'package:provider/provider.dart';
 
 import '../api/models.dart';
 import '../api/repositories.dart';
+import '../state/session.dart';
 import '../widgets/common.dart';
+
+/// Shows a PIN reset code issued for a member, with instructions to pass it on in person.
+Future<void> showPinResetCodeDialog(BuildContext context, PinResetCode r) {
+  final expires = DateFormat.yMMMd().add_jm().format(r.expiresAt);
+  return showDialog<void>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: Text('PIN reset code for ${r.displayName}'),
+      content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        SelectableText(
+          r.code,
+          key: const Key('pinResetCode'),
+          textAlign: TextAlign.center,
+          style: Theme.of(ctx).textTheme.displaySmall?.copyWith(fontWeight: FontWeight.bold, letterSpacing: 6),
+        ),
+        const SizedBox(height: 16),
+        Text(
+          'Tell ${r.displayName} this code, in person or by phone. They tap Forgot PIN? on the login screen and enter their number, '
+          'this code and a new PIN. It works once and expires $expires. Only give it to the person themselves.',
+        ),
+      ]),
+      actions: [FilledButton(onPressed: () => Navigator.pop(ctx), child: const Text('Done'))],
+    ),
+  );
+}
 
 /// Village Admin screen: pending membership requests and current members.
 class MembershipRequestsScreen extends StatelessWidget {
@@ -57,6 +83,17 @@ class _MemberListState extends State<_MemberList> {
     }
   }
 
+  /// Village admin: issue a one-time PIN reset code for a member who forgot their PIN.
+  Future<void> _resetPin(Member m) async {
+    setState(() => _error = null);
+    try {
+      final r = await context.read<VillageRepository>().issuePinReset(widget.villageId, m.userId);
+      if (mounted) await showPinResetCodeDialog(context, r);
+    } catch (e) {
+      if (mounted) setState(() => _error = errorText(e));
+    }
+  }
+
   Future<void> _decide(Member m, String action) async {
     try {
       await context.read<VillageRepository>().decide(widget.villageId, m.membershipId, action);
@@ -68,6 +105,7 @@ class _MemberListState extends State<_MemberList> {
 
   @override
   Widget build(BuildContext context) {
+    final myId = context.watch<SessionController>().me?.user.id;
     if (_items == null) return Center(child: _error != null ? ErrorBanner(_error) : const CircularProgressIndicator());
     return RefreshIndicator(
       onRefresh: _load,
@@ -90,12 +128,16 @@ class _MemberListState extends State<_MemberList> {
                           IconButton.filled(tooltip: 'Approve', icon: const Icon(Icons.check), onPressed: () => _decide(m, 'APPROVE')),
                           IconButton.outlined(tooltip: 'Reject', icon: const Icon(Icons.close), onPressed: () => _decide(m, 'REJECT')),
                         ])
-                      : (m.adminRole == null
-                          ? PopupMenuButton<String>(
+                      : Row(mainAxisSize: MainAxisSize.min, children: [
+                          // Nobody resets their own PIN or the owner's here; the server explains any other refusal.
+                          if (m.userId != myId && m.adminRole != 'OWNER')
+                            TextButton(key: Key('resetPin-${m.userId}'), onPressed: () => _resetPin(m), child: const Text('Reset PIN')),
+                          if (m.adminRole == null)
+                            PopupMenuButton<String>(
                               onSelected: (a) => _decide(m, a),
                               itemBuilder: (_) => const [PopupMenuItem(value: 'SUSPEND', child: Text('Suspend member'))],
-                            )
-                          : null),
+                            ),
+                        ]),
                 ),
               )),
         ],

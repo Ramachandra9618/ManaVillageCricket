@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource, IsNull, Not } from 'typeorm';
 import { AuditService } from '../audit/audit.service';
@@ -6,6 +6,7 @@ import { OtpService } from '../auth/otp.service';
 import { normalizePhone } from '../auth/phone';
 import { TokenService } from '../auth/token.service';
 import { AppException, ErrorCode } from '../common/app-exception';
+import { APP_CONFIG, AppConfig } from '../config/app-config';
 import type { AuthContext, RequestMeta } from '../common/auth-context';
 import { User, UserSession } from '../entities/user.entities';
 import { stateName } from '../reference/indian-states';
@@ -23,6 +24,7 @@ export class UsersService {
     private readonly otp: OtpService,
     private readonly tokens: TokenService,
     private readonly audit: AuditService,
+    @Inject(APP_CONFIG) private readonly config: AppConfig,
   ) {}
 
   async updateProfile(auth: AuthContext, dto: UpdateProfileDto, meta: RequestMeta) {
@@ -110,6 +112,9 @@ export class UsersService {
 
   /** Account recovery / number change: OTP goes to the NEW number. */
   async sendPhoneChangeOtp(auth: AuthContext, rawPhone: string, meta: RequestMeta) {
+    if (this.config.phoneVerification !== 'sms') {
+      throw new AppException(HttpStatus.FORBIDDEN, ErrorCode.PHONE_VERIFICATION_OFF, 'Changing your mobile number needs codes by SMS, which are switched off. Ask a platform admin.');
+    }
     const phone = normalizePhone(rawPhone);
     await this.assertPhoneAvailable(phone, auth.user.id);
     const result = await this.otp.send(phone, 'CHANGE_PHONE', meta.ip, auth.user.id);

@@ -1,3 +1,4 @@
+import { PinResetService } from './villages/pin-reset.service';
 import { StatisticsController } from './statistics/statistics.controller';
 import { StatisticsService } from './statistics/statistics.service';
 import { LiveController } from './live/live.controller';
@@ -66,8 +67,8 @@ export class UsersModule {}
 
 @Module({
   controllers: [VillagesController, ReferenceController],
-  providers: [VillagesService, VillageDuplicateService, VillagePolicy, MembershipService, AccessRequestsService, ReferenceService],
-  exports: [VillagesService, AccessRequestsService, ReferenceService, VillagePolicy],
+  providers: [VillagesService, VillageDuplicateService, VillagePolicy, MembershipService, AccessRequestsService, ReferenceService, PinResetService],
+  exports: [VillagesService, AccessRequestsService, ReferenceService, VillagePolicy, PinResetService],
 })
 export class VillagesModule {}
 

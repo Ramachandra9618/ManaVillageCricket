@@ -3,7 +3,7 @@ import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { AuthContext, CurrentAuth, Public, ReqMeta, RequestMeta } from '../common/auth-context';
 import { AuthService } from './auth.service';
-import { PinLoginDto, RefreshDto, SendOtpDto, SetPinDto, VerifyOtpDto } from './dto/auth.dto';
+import { PinLoginDto, RefreshDto, ResetPinDto, SendOtpDto, SetPinDto, SignupDto, VerifyOtpDto } from './dto/auth.dto';
 
 @ApiTags('auth')
 @Controller('auth')
@@ -11,11 +11,37 @@ export class AuthController {
   constructor(private readonly auth: AuthService) {}
 
   @Public()
+  @Get('options')
+  @ApiOperation({ summary: 'How sign-up works on this server: phoneVerification "none" (number + PIN) or "sms" (OTP)' })
+  options() {
+    return this.auth.options();
+  }
+
+  @Public()
+  @Post('signup')
+  @HttpCode(201)
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  @ApiOperation({ summary: 'Sign up with mobile number, name and PIN (only when PHONE_VERIFICATION=none); returns tokens' })
+  signup(@Body() dto: SignupDto, @ReqMeta() meta: RequestMeta) {
+    return this.auth.signup(dto.phone, dto.fullName, dto.pin, dto.deviceName, meta);
+  }
+
+  @Public()
+  @Post('reset-pin')
+  @HttpCode(200)
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @ApiOperation({ summary: 'Set a new PIN with the one-time reset code from a village admin; logs in and signs out other devices' })
+  resetPin(@Body() dto: ResetPinDto, @ReqMeta() meta: RequestMeta) {
+    return this.auth.resetPinWithCode(dto.phone, dto.code, dto.pin, dto.deviceName, meta);
+  }
+
+  @Public()
   @Post('send-otp')
   @HttpCode(200)
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
-  @ApiOperation({ summary: 'Send a login OTP to a mobile number (registers on first verification)' })
+  @ApiOperation({ summary: 'Send a login OTP to a mobile number (registers on first verification). Only when PHONE_VERIFICATION=sms.' })
   sendOtp(@Body() dto: SendOtpDto, @ReqMeta() meta: RequestMeta) {
+    this.auth.assertSmsVerification();
     return this.auth.sendLoginOtp(dto.phone, meta);
   }
 
@@ -23,8 +49,9 @@ export class AuthController {
   @Post('verify-otp')
   @HttpCode(200)
   @Throttle({ default: { limit: 20, ttl: 60_000 } })
-  @ApiOperation({ summary: 'Verify OTP; returns access + refresh tokens. Creates the account on first login.' })
+  @ApiOperation({ summary: 'Verify OTP; returns access + refresh tokens. Creates the account on first login. Only when PHONE_VERIFICATION=sms.' })
   verifyOtp(@Body() dto: VerifyOtpDto, @ReqMeta() meta: RequestMeta) {
+    this.auth.assertSmsVerification();
     return this.auth.verifyLoginOtp(dto.phone, dto.code, dto.deviceName, meta);
   }
 

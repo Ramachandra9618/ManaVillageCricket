@@ -18,6 +18,13 @@ function ProfileInner() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [sessions, setSessions] = useState<SessionDto[]>([]);
+  // Changing the number needs an OTP to the new number, so it is offered only when the server sends SMS.
+  const [smsVerification, setSmsVerification] = useState(false);
+  useEffect(() => {
+    api<{ phoneVerification: 'none' | 'sms' }>('auth/options')
+      .then((o) => setSmsVerification(o.phoneVerification === 'sms'))
+      .catch(() => undefined);
+  }, []);
 
   useEffect(() => {
     if (me) {
@@ -82,7 +89,7 @@ function ProfileInner() {
       {!welcome && (
         <>
           <ChangePin onChanged={async () => (await reload(), await loadSessions())} />
-          <ChangePhone onChanged={reload} />
+          {smsVerification && <ChangePhone onChanged={reload} />}
           <section className="card">
             <h2>Logged-in devices</h2>
             <ul className="list">

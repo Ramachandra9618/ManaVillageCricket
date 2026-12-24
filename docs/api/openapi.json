@@ -1,6 +1,20 @@
 {
   "openapi": "3.0.0",
   "paths": {
+    "/api/v1/health/live": {
+      "get": {
+        "operationId": "HealthController_live",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "health"
+        ]
+      }
+    },
     "/api/v1/health": {
       "get": {
         "operationId": "HealthController_health",
@@ -30,6 +44,71 @@
         ]
       }
     },
+    "/api/v1/auth/options": {
+      "get": {
+        "operationId": "AuthController_options",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "How sign-up works on this server: phoneVerification \"none\" (number + PIN) or \"sms\" (OTP)",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/signup": {
+      "post": {
+        "operationId": "AuthController_signup",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignupDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Sign up with mobile number, name and PIN (only when PHONE_VERIFICATION=none); returns tokens",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/reset-pin": {
+      "post": {
+        "operationId": "AuthController_resetPin",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResetPinDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Set a new PIN with the one-time reset code from a village admin; logs in and signs out other devices",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
     "/api/v1/auth/send-otp": {
       "post": {
         "operationId": "AuthController_sendOtp",
@@ -49,7 +128,7 @@
             "description": ""
           }
         },
-        "summary": "Send a login OTP to a mobile number (registers on first verification)",
+        "summary": "Send a login OTP to a mobile number (registers on first verification). Only when PHONE_VERIFICATION=sms.",
         "tags": [
           "auth"
         ]
@@ -74,7 +153,7 @@
             "description": ""
           }
         },
-        "summary": "Verify OTP; returns access + refresh tokens. Creates the account on first login.",
+        "summary": "Verify OTP; returns access + refresh tokens. Creates the account on first login. Only when PHONE_VERIFICATION=sms.",
         "tags": [
           "auth"
         ]
@@ -827,6 +906,43 @@
           }
         ],
         "summary": "Village Admin: approve / reject / suspend / reinstate a membership",
+        "tags": [
+          "villages"
+        ]
+      }
+    },
+    "/api/v1/villages/{id}/members/{userId}/pin-reset": {
+      "post": {
+        "operationId": "VillagesController_issuePinReset",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Village admin: one-time code (24 h) for a member who forgot their PIN. Admins reset members; the owner also admins.",
         "tags": [
           "villages"
         ]
@@ -3269,6 +3385,35 @@
         ]
       }
     },
+    "/api/v1/admin/users/{id}/pin-reset": {
+      "post": {
+        "operationId": "AdminController_userPinReset",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "One-time PIN reset code (24 h) for any user, including village owners",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
     "/api/v1/admin/villages": {
       "get": {
         "operationId": "AdminController_villagesList",
@@ -3742,6 +3887,62 @@
       }
     },
     "schemas": {
+      "SignupDto": {
+        "type": "object",
+        "properties": {
+          "phone": {
+            "type": "string",
+            "example": "+919876543210",
+            "description": "Mobile number. Without a country code it is treated as Indian (+91)."
+          },
+          "fullName": {
+            "type": "string",
+            "example": "Ravi Kumar"
+          },
+          "pin": {
+            "type": "string",
+            "example": "2580",
+            "description": "New 4-digit PIN (not one digit repeated, not a run like 1234)"
+          },
+          "deviceName": {
+            "type": "string",
+            "example": "Pixel 7"
+          }
+        },
+        "required": [
+          "phone",
+          "fullName",
+          "pin"
+        ]
+      },
+      "ResetPinDto": {
+        "type": "object",
+        "properties": {
+          "phone": {
+            "type": "string",
+            "example": "+919876543210",
+            "description": "Mobile number. Without a country code it is treated as Indian (+91)."
+          },
+          "code": {
+            "type": "string",
+            "example": "483920",
+            "description": "6-digit reset code given by your village admin"
+          },
+          "pin": {
+            "type": "string",
+            "example": "2580"
+          },
+          "deviceName": {
+            "type": "string",
+            "example": "Pixel 7"
+          }
+        },
+        "required": [
+          "phone",
+          "code",
+          "pin"
+        ]
+      },
       "SendOtpDto": {
         "type": "object",
         "properties": {

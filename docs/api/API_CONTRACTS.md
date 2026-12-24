@@ -46,6 +46,9 @@ Base URL: `/api/v1` · Machine-readable spec: [openapi.json](openapi.json) (rege
 ### Auth
 | Method | Path | Auth | Body → Response |
 |---|---|---|---|
+| GET | /auth/options | public | → `{ phoneVerification: "none" | "sms" }`: how this server signs people up |
+| POST | /auth/signup | public | Only when `none`. `{ phone, fullName, pin, deviceName? }` → 201, same as verify-otp (`isNewUser: true`). 409 `PHONE_REGISTERED` if the number exists (even without a PIN); 400 `WEAK_PIN` |
+| POST | /auth/reset-pin | public | `{ phone, code, pin, deviceName? }`: the 6-digit code from an admin → logged in; all other sessions signed out. 401 `INVALID_CREDENTIALS` for a wrong, used, replaced or expired code (5 wrong tries cancel it) |
 | POST | /auth/send-otp | public | `{ phone }` → `{ phone (E.164), expiresInSeconds, resendAfterSeconds, devOtp? }` |
 | POST | /auth/verify-otp | public | `{ phone, code, deviceName? }` → `{ accessToken, accessTokenExpiresIn, refreshToken, refreshTokenExpiresAt, isNewUser, user }` |
 | POST | /auth/login-pin | public | `{ phone, pin, deviceName? }` → same as verify-otp (`isNewUser: false`). 401 `INVALID_CREDENTIALS` (the same answer for an unknown number, no PIN, or a wrong PIN); 429 `PIN_LOCKED` for 15 minutes after 5 wrong PINs (`details.lockedUntil`); OTP login still works |
@@ -54,7 +57,12 @@ Base URL: `/api/v1` · Machine-readable spec: [openapi.json](openapi.json) (rege
 | POST | /auth/logout | ✓ | → 204 (revokes the current session) |
 | GET | /auth/me | ✓ | → `{ user, platformRoles, permissions, isPlatformAdmin }` |
 
-**Login model:** sign up, and reset a forgotten PIN, with an OTP; every other login is mobile number + PIN, with no SMS. `user.pinSet` tells clients to ask for a PIN after an OTP login. PINs are stored as scrypt hashes of an HMAC with the server pepper.
+**Login model:** every login is mobile number + PIN. Signing up and a forgotten PIN depend on `PHONE_VERIFICATION`:
+* `none` (production default):
+  * sign up with `/auth/signup`;
+  * a forgotten PIN is reset with a one-time code that an admin issues: `POST /villages/:id/members/:userId/pin-reset` (village admins for members; the owner also for admins) or `POST /admin/users/:id/pin-reset` (platform admins, for anyone). Either returns `{ code, expiresAt, userId, displayName }`; the code works once, for 24 hours. Nobody resets their own PIN this way;
+  * OTP routes and changing the number answer 403 `PHONE_VERIFICATION_OFF`.
+* `sms`: sign up and reset with an OTP. `user.pinSet` tells clients to ask for a PIN after an OTP login. PINs are stored as scrypt hashes of an HMAC with the server pepper.
 
 ### Current user
 | Method | Path | Body → Response |

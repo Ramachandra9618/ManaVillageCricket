@@ -10,7 +10,7 @@ import { RbacService } from '../rbac/rbac.service';
 import { toUserDto } from '../users/user.mapper';
 import { OtpService } from './otp.service';
 import { normalizePhone } from './phone';
-import { hashPin, PIN_LOCK_MINUTES, PIN_MAX_ATTEMPTS, verifyPin, weakPinReason } from './pin';
+import { hashPin, hashResetCode, PIN_LOCK_MINUTES, PIN_MAX_ATTEMPTS, RESET_CODE_MAX_ATTEMPTS, verifyPin, weakPinReason } from './pin';
 import { TokenService } from './token.service';
 
 /** A PIN can be reset without the old one only this soon after an OTP login (the forgotten-PIN flow). */
@@ -148,6 +148,96 @@ export class AuthService {
       await this.audit.log({ actorUserId: auth.user.id, action: changing ? 'USER_PIN_CHANGED' : 'USER_PIN_SET', entityType: 'user', entityId: auth.user.id, meta }, m);
     });
     return { pinSet: true };
+  }
+
+  /** What the login screens should offer. */
+  options() {
+    return { phoneVerification: this.config.phoneVerification };
+  }
+
+  /** OTP routes exist only when numbers are verified by SMS. */
+  assertSmsVerification() {
+    if (this.config.phoneVerification !== 'sms') {
+      throw new AppException(HttpStatus.FORBIDDEN, ErrorCode.PHONE_VERIFICATION_OFF, 'Codes by SMS are switched off. Sign up with your number and a PIN; for a forgotten PIN, ask your village admin for a reset code.');
+    }
+  }
+
+  /**
+   * Sign-up without SMS (PHONE_VERIFICATION=none): mobile number, name and PIN. A number that is already registered
+   * cannot be claimed this way, even if it has no PIN yet: its owner gets a reset code from a village admin.
+   */
+  async signup(rawPhone: string, fullName: string, pin: string, deviceName: string | undefined, meta: RequestMeta) {
+    if (this.config.phoneVerification !== 'none') {
+      throw new AppException(HttpStatus.FORBIDDEN, ErrorCode.PHONE_VERIFICATION_OFF, 'Sign up with the code we send by SMS');
+    }
+    const phone = normalizePhone(rawPhone);
+    const weak = weakPinReason(pin);
+    if (weak) throw AppException.badRequest(ErrorCode.WEAK_PIN, weak);
+    const hash = await hashPin(pin, this.config.otp.pepper);
+    return this.dataSource.transaction(async (m) => {
+      const inserted: Array<{ id: string }> = await m.query(
+        `INSERT INTO users (phone_e164, full_name, status, pin_hash, pin_set_at, last_login_at) VALUES ($1, $2, 'ACTIVE', $3, now(), now())
+         ON CONFLICT (phone_e164) DO NOTHING RETURNING id`,
+        [phone, fullName, hash],
+      );
+      if (!inserted.length) {
+        throw AppException.conflict(
+          ErrorCode.PHONE_REGISTERED,
+          'This number is already registered. Log in with your PIN, or ask your village admin for a PIN reset code.',
+        );
+      }
+      const user = await m.getRepository(User).findOneByOrFail({ id: inserted[0].id });
+      const tokens = await this.tokens.createSession(user.id, meta, deviceName ?? null, m, 'PIN');
+      await this.audit.log({ actorUserId: user.id, action: 'USER_REGISTERED', entityType: 'user', entityId: user.id, metadata: { method: 'PIN' }, meta }, m);
+      await this.audit.log({ actorUserId: user.id, action: 'AUTH_LOGIN_SUCCESS', entityType: 'user', entityId: user.id, metadata: { method: 'PIN' }, meta }, m);
+      return { ...tokens, isNewUser: true, user: toUserDto(user) };
+    });
+  }
+
+  /**
+   * Forgotten PIN: the person enters the one-time code their village admin gave them and chooses a new PIN. The
+   * code fits only that account, works once, expires after 24 hours and is cancelled after 5 wrong tries. Every
+   * other session is signed out, and the person is logged in.
+   */
+  async resetPinWithCode(rawPhone: string, code: string, pin: string, deviceName: string | undefined, meta: RequestMeta) {
+    const phone = normalizePhone(rawPhone);
+    const weak = weakPinReason(pin);
+    if (weak) throw AppException.badRequest(ErrorCode.WEAK_PIN, weak);
+    const wrong = () =>
+      new AppException(HttpStatus.UNAUTHORIZED, ErrorCode.INVALID_CREDENTIALS, 'The mobile number or reset code is wrong, or the code has expired. Ask your village admin for a new code.');
+    const hash = await hashPin(pin, this.config.otp.pepper);
+    const result = await this.dataSource.transaction(async (m) => {
+      const user = await m.getRepository(User).findOneBy({ phoneE164: phone });
+      if (!user) return { error: wrong() };
+      const [row]: Array<{ id: string; code_hash: string; attempts: number }> = await m.query(
+        `SELECT id, code_hash, attempts FROM pin_reset_codes
+          WHERE user_id = $1 AND used_at IS NULL AND invalidated_at IS NULL AND expires_at > now()
+          ORDER BY created_at DESC LIMIT 1 FOR UPDATE`,
+        [user.id],
+      );
+      if (!row) return { error: wrong() };
+      if (row.code_hash !== hashResetCode(user.id, code, this.config.otp.pepper)) {
+        await m.query(
+          `UPDATE pin_reset_codes SET attempts = attempts + 1, invalidated_at = CASE WHEN attempts + 1 >= $2 THEN now() END WHERE id = $1`,
+          [row.id, RESET_CODE_MAX_ATTEMPTS],
+        );
+        await this.audit.log({ actorUserId: user.id, action: 'AUTH_LOGIN_FAILED', entityType: 'user', entityId: user.id, metadata: { method: 'PIN_RESET_CODE' }, meta }, m);
+        return { error: wrong() };
+      }
+      if (user.status !== 'ACTIVE') {
+        return { error: new AppException(HttpStatus.FORBIDDEN, ErrorCode.ACCOUNT_SUSPENDED, 'This account is suspended. Contact support.') };
+      }
+      await m.query(`UPDATE pin_reset_codes SET used_at = now() WHERE id = $1`, [row.id]);
+      await m.query(`UPDATE users SET pin_hash = $2, pin_set_at = now(), pin_failed_attempts = 0, pin_locked_until = NULL, last_login_at = now() WHERE id = $1`, [user.id, hash]);
+      await m.query(`UPDATE user_sessions SET revoked_at = now(), revoke_reason = 'PIN_RESET' WHERE user_id = $1 AND revoked_at IS NULL`, [user.id]);
+      const tokens = await this.tokens.createSession(user.id, meta, deviceName ?? null, m, 'PIN');
+      await this.audit.log({ actorUserId: user.id, action: 'USER_PIN_RESET', entityType: 'user', entityId: user.id, meta }, m);
+      const fresh = await m.getRepository(User).findOneByOrFail({ id: user.id });
+      return { ok: { ...tokens, isNewUser: false, user: toUserDto(fresh) } };
+    });
+    // Failed attempts are counted (committed) before the error is returned.
+    if ('error' in result) throw result.error;
+    return result.ok;
   }
 
   refresh(refreshToken: string, meta: RequestMeta) {

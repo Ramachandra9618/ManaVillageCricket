@@ -88,11 +88,10 @@ OTP_MAX_SENDS_PER_HOUR=5
 OTP_MAX_ATTEMPTS=5
 OTP_DEV_ECHO=false
 RATE_LIMIT_ENABLED=true
-# SMS for sign-up codes: the "SMS Gateway for Android" app (see deploy/README.md, step 6).
-SMS_PROVIDER=android-gateway
-SMS_GATEWAY_URL=https://api.sms-gate.app/3rdparty/v1/messages
-SMS_GATEWAY_USERNAME=CHANGE_ME
-SMS_GATEWAY_PASSWORD=CHANGE_ME
+# Sign-up with number + name + PIN, no SMS; a forgotten PIN is reset with a code from a village admin.
+PHONE_VERIFICATION=none
+# For SMS codes instead (deploy/README.md, step 6): PHONE_VERIFICATION=sms and
+# SMS_PROVIDER=android-gateway, SMS_GATEWAY_USERNAME=..., SMS_GATEWAY_PASSWORD=...
 ENV
 fi
 cat > "$ENV_DIR/web.env" <<ENV
@@ -125,6 +124,5 @@ install -m 755 "$APP_DIR/deploy/restore.sh" /usr/local/bin/mvc-restore
 echo "30 2 * * * postgres /usr/local/bin/mvc-backup" > /etc/cron.d/mvc-backup
 
 log "Done. Next:"
-echo "  1. Put your SMS gateway login in $ENV_DIR/api.env (SMS_GATEWAY_USERNAME / SMS_GATEWAY_PASSWORD)."
-echo "  2. sudo bash $APP_DIR/deploy/deploy.sh"
-echo "  3. Open https://$DOMAIN"
+echo "  1. sudo bash $APP_DIR/deploy/deploy.sh"
+echo "  2. Open https://$DOMAIN"

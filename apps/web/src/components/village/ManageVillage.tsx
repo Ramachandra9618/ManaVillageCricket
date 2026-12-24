@@ -6,6 +6,7 @@ import { Alert, ErrorText, fmtDate, Pager, RoleBadge } from '@/components/ui';
 import { toVillagePayload, VillageFields, villageFormValues, VillageFormValues } from '@/components/VillageFields';
 import { api, errorMessage } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
+import { ResetPinButton } from '@/components/ResetPin';
 
 /** Village administration (village admins and Platform Admins): requests, members, admins, settings. */
 type Tab = 'requests' | 'members' | 'admins' | 'access' | 'edit';
@@ -39,6 +40,7 @@ export function ManagePanel({ village, onChanged }: { village: VillageDetail; on
 }
 
 function MemberList({ village, status, onChanged }: { village: VillageDetail; status: 'PENDING' | 'APPROVED'; onChanged: () => Promise<void> }) {
+  const { me } = useAuth();
   const [page, setPage] = useState(1);
   const [data, setData] = useState<Paged<MemberDto> | null>(null);
   const [showSuspended, setShowSuspended] = useState(false);
@@ -108,6 +110,7 @@ function MemberList({ village, status, onChanged }: { village: VillageDetail; st
                     </button>
                   </>
                 )}
+                {effective === 'APPROVED' && m.user.id !== me?.user.id && <ResetPinButton path={`villages/${village.id}/members/${m.user.id}/pin-reset`} name={m.user.displayName} />}
                 {effective === 'APPROVED' && !m.adminRole && (
                   <>
                     <button className="btn btn-secondary btn-small" onClick={() => promote(m)}>

@@ -15,7 +15,7 @@ if [[ $EUID -ne 0 ]]; then echo "Run with sudo." >&2; exit 1; fi
 DOMAIN="$(cat "$ENV_DIR/domain")"
 log() { echo -e "\n==> $*"; }
 
-if grep -q '^SMS_GATEWAY_USERNAME=CHANGE_ME' "$ENV_DIR/api.env"; then
+if grep -q '^PHONE_VERIFICATION=sms' "$ENV_DIR/api.env" && ! grep -q '^SMS_GATEWAY_PASSWORD=.' "$ENV_DIR/api.env"; then
   echo "Set SMS_GATEWAY_USERNAME and SMS_GATEWAY_PASSWORD in $ENV_DIR/api.env first (deploy/README.md, step 6)." >&2
   exit 1
 fi

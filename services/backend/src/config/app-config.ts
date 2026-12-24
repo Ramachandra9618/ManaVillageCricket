@@ -26,6 +26,11 @@ export interface AppConfig {
     maxAttempts: number;
     devEcho: boolean;
   };
+  /**
+   * How a mobile number is proven at sign-up. none: sign up with number + name + PIN, no SMS; a forgotten PIN is
+   * reset with a one-time code from a village admin. sms: sign up and reset with an OTP by SMS.
+   */
+  phoneVerification: 'none' | 'sms';
   sms: {
     /** console: development log only. android-gateway: the open-source "SMS Gateway for Android" app (sms-gate.app). */
     provider: 'console' | 'android-gateway';
@@ -65,6 +70,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     nodeEnv === 'test' && env.TEST_DATABASE_URL ? env.TEST_DATABASE_URL : required(env, 'DATABASE_URL');
 
   const smsProvider = (env.SMS_PROVIDER ?? 'console') as AppConfig['sms']['provider'];
+  const phoneVerification = (env.PHONE_VERIFICATION ?? 'sms') as AppConfig['phoneVerification'];
+  if (!['none', 'sms'].includes(phoneVerification)) {
+    throw new Error(`PHONE_VERIFICATION must be none or sms (got ${phoneVerification})`);
+  }
   if (!['console', 'android-gateway'].includes(smsProvider)) {
     throw new Error(`Unsupported SMS_PROVIDER "${smsProvider}". Use console (development) or android-gateway (deploy/README.md).`);
   }
@@ -103,6 +112,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
       maxAttempts: int(env, 'OTP_MAX_ATTEMPTS', 5),
       devEcho: env.OTP_DEV_ECHO === 'true',
     },
+    phoneVerification,
     sms: { provider: smsProvider, gateway },
   };
 
@@ -117,7 +127,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     if (!config.rateLimitEnabled) problems.push('RATE_LIMIT_ENABLED must not be false in production');
     if (config.bffSharedSecret && config.bffSharedSecret.length < 32) problems.push('BFF_SHARED_SECRET must be a random value of at least 32 characters');
     if (config.otp.devEcho) problems.push('OTP_DEV_ECHO must not be enabled in production');
-    if (config.sms.provider === 'console') problems.push('SMS_PROVIDER=console is not allowed in production');
+    if (config.phoneVerification === 'sms' && config.sms.provider === 'console') {
+      problems.push('SMS_PROVIDER=console is not allowed in production (or set PHONE_VERIFICATION=none)');
+    }
     if (problems.length) throw new Error(`Invalid production configuration:\n - ${problems.join('\n - ')}`);
   }
   return config;

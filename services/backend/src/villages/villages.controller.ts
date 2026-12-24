@@ -17,6 +17,7 @@ import {
   UpdateVillageDto,
 } from './dto/village.dto';
 import { MembershipService } from './membership.service';
+import { PinResetService } from './pin-reset.service';
 import { VillagesService } from './villages.service';
 
 const Uuid = (name: string) => Param(name, ParseUUIDPipe);
@@ -28,6 +29,7 @@ export class VillagesController {
     private readonly villages: VillagesService,
     private readonly membership: MembershipService,
     private readonly accessRequests: AccessRequestsService,
+    private readonly pinReset: PinResetService,
   ) {}
 
   @Get('duplicate-check')
@@ -111,6 +113,15 @@ export class VillagesController {
     @ReqMeta() meta: RequestMeta,
   ) {
     return this.membership.decide(id, membershipId, dto.action, dto.note, auth, meta);
+  }
+
+  @Post(':id/members/:userId/pin-reset')
+  @HttpCode(200)
+  @ApiBearerAuth()
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @ApiOperation({ summary: "Village admin: one-time code (24 h) for a member who forgot their PIN. Admins reset members; the owner also admins." })
+  issuePinReset(@Uuid('id') id: string, @Uuid('userId') userId: string, @CurrentAuth() auth: AuthContext, @ReqMeta() meta: RequestMeta) {
+    return this.pinReset.issueForVillageMember(id, userId, auth, meta);
   }
 
   // ---------- Village admins ----------

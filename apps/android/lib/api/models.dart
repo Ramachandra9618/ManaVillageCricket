@@ -698,3 +698,20 @@ class TeamDetail extends TeamSummary {
 
   bool get canManage => viewer?.canManage ?? false;
 }
+
+/// A one-time PIN reset code issued by a village admin (POST /villages/:id/members/:userId/pin-reset).
+class PinResetCode {
+  final String code;
+  final DateTime expiresAt;
+  final String userId;
+  final String displayName;
+
+  PinResetCode({required this.code, required this.expiresAt, required this.userId, required this.displayName});
+
+  factory PinResetCode.fromJson(Map<String, dynamic> j) => PinResetCode(
+        code: j['code'] as String,
+        expiresAt: _date(j['expiresAt'])!,
+        userId: j['userId'] as String,
+        displayName: j['displayName'] as String,
+      );
+}

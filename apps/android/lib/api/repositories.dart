@@ -12,6 +12,29 @@ class AuthRepository {
   final ApiClient api;
   AuthRepository(this.api);
 
+  /// How the server verifies phone numbers: "none" (sign up with a PIN, admins issue PIN reset codes)
+  /// or "sms" (OTP sign-up and forgot-PIN). Unknown values are treated as "sms".
+  Future<String> phoneVerification() async {
+    final j = await api.get('auth/options') as Map<String, dynamic>;
+    return j['phoneVerification'] == 'none' ? 'none' : 'sms';
+  }
+
+  /// Sign-up without SMS ("none" mode): creates the account with its name and login PIN, and logs in.
+  /// Errors: PHONE_REGISTERED (409), WEAK_PIN / VALIDATION_FAILED (400), PHONE_VERIFICATION_OFF (403, server in "sms" mode).
+  Future<User> signUp({required String phone, required String fullName, required String pin}) async {
+    final j = await api.post('auth/signup', {'phone': phone.trim(), 'fullName': fullName.trim(), 'pin': pin, 'deviceName': 'Android app'}) as Map<String, dynamic>;
+    await api.saveSession(j);
+    return User.fromJson(j['user'] as Map<String, dynamic>);
+  }
+
+  /// Forgot PIN without SMS: sets a new PIN with the 6-digit code from a village admin, and logs in.
+  /// The server logs out the user's other devices. Errors: INVALID_CREDENTIALS (401), WEAK_PIN / VALIDATION_FAILED (400).
+  Future<User> resetPinWithCode({required String phone, required String code, required String pin}) async {
+    final j = await api.post('auth/reset-pin', {'phone': phone.trim(), 'code': code.trim(), 'pin': pin, 'deviceName': 'Android app'}) as Map<String, dynamic>;
+    await api.saveSession(j);
+    return User.fromJson(j['user'] as Map<String, dynamic>);
+  }
+
   Future<OtpSent> sendOtp(String phone) async {
     final j = await api.post('auth/send-otp', {'phone': phone}) as Map<String, dynamic>;
     return OtpSent(j['phone'] as String, (j['resendAfterSeconds'] as num).toInt(), j['devOtp'] as String?);
@@ -134,6 +157,11 @@ class VillageRepository {
 
   Future<void> decide(String villageId, String membershipId, String action) =>
       api.patch('villages/$villageId/members/$membershipId', {'action': action});
+
+  /// Village admin: a one-time code a member uses to set a new PIN ("Forgot PIN?" without SMS).
+  /// Admins reset ordinary members; the owner also admins. Errors: 403 (not allowed, with the reason), 404.
+  Future<PinResetCode> issuePinReset(String villageId, String userId) async =>
+      PinResetCode.fromJson(await api.post('villages/$villageId/members/$userId/pin-reset') as Map<String, dynamic>);
 }
 
 // ---------- Phase 2: players and teams ----------

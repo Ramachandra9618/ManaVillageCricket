@@ -2,9 +2,11 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:mana_village_cricket/api/api_client.dart';
+import 'package:mana_village_cricket/api/models.dart';
 import 'package:mana_village_cricket/api/repositories.dart';
 import 'package:mana_village_cricket/api/token_store.dart';
 import 'package:mana_village_cricket/main.dart';
@@ -43,6 +45,15 @@ class FakeBackend {
   final pinBodies = <Map<String, dynamic>>[];
   final paths = <String>[];
 
+  /// GET /auth/options answer ("none" or "sms"); null answers 404 like an older server.
+  String? phoneVerification;
+
+  /// "none" mode: whether the number already has an account (POST /auth/signup), and the admin's reset code.
+  bool registered = true;
+  String resetCode = '482913';
+  final signupBodies = <Map<String, dynamic>>[];
+  final resetBodies = <Map<String, dynamic>>[];
+
   FakeBackend({this.pinSet = true, this.profileComplete = true, this.isNewUser = false, this.signedIn = false});
 
   http.Response handle(http.Request req) {
@@ -50,6 +61,49 @@ class FakeBackend {
     paths.add('${req.method} $p');
     final body = req.body.isEmpty ? const <String, dynamic>{} : jsonDecode(req.body) as Map<String, dynamic>;
     switch (p) {
+      case '/auth/options':
+        if (phoneVerification == null) break;
+        return json(200, {'phoneVerification': phoneVerification});
+      case '/auth/signup':
+        signupBodies.add(body);
+        if (registered) {
+          return json(409, {
+            'statusCode': 409,
+            'code': 'PHONE_REGISTERED',
+            'message': 'This number is already registered. Log in with your PIN, or ask your village admin for a PIN reset code.',
+          });
+        }
+        if (body['pin'] == '1111') return json(400, {'statusCode': 400, 'code': 'WEAK_PIN', 'message': 'This PIN is too easy to guess. Avoid repeated digits (1111) and runs (1234).'});
+        registered = signedIn = pinSet = profileComplete = true;
+        pin = body['pin'] as String;
+        return json(201, tokens(user, isNewUser: true));
+      case '/auth/reset-pin':
+        resetBodies.add(body);
+        if (body['code'] != resetCode) {
+          return json(401, {
+            'statusCode': 401,
+            'code': 'INVALID_CREDENTIALS',
+            'message': 'The mobile number or reset code is wrong, or the code has expired. Ask your village admin for a new code.',
+          });
+        }
+        pin = body['pin'] as String;
+        pinSet = signedIn = true;
+        return json(200, tokens(user));
+      case '/villages/v1/members':
+        return json(200, {
+          'items': [
+            member('u1', 'Ravi Kumar', 'OWNER'),
+            member('u2', 'Suresh Reddy', null),
+            member('u3', 'Anil Rao', 'ADMIN'),
+          ],
+          'total': 3,
+          'page': 1,
+          'limit': 50,
+        });
+      case '/villages/v1/members/u2/pin-reset':
+        return json(200, {'code': '482913', 'expiresAt': '2030-01-02T10:30:00Z', 'userId': 'u2', 'displayName': 'Suresh Reddy'});
+      case '/villages/v1/members/u3/pin-reset':
+        return json(403, {'statusCode': 403, 'code': 'FORBIDDEN', 'message': 'Only the village owner can reset the PIN of another admin.'});
       case '/auth/refresh':
         return signedIn ? json(200, tokens(user)) : json(401, {'code': 'INVALID_REFRESH_TOKEN', 'message': 'Session expired'});
       case '/auth/login-pin':
@@ -97,6 +151,15 @@ class FakeBackend {
   }
 
   Map<String, dynamic> get user => userJson(pinSet: pinSet, profileComplete: profileComplete);
+
+  static Map<String, dynamic> member(String id, String name, String? role) => {
+        'membershipId': 'm-$id',
+        'user': {'id': id, 'displayName': name},
+        'status': 'APPROVED',
+        'adminRole': role,
+        'requestMessage': null,
+        'requestedAt': '2026-01-01T00:00:00Z',
+      };
 }
 
 Future<FakeBackend> startApp(WidgetTester tester, FakeBackend backend) async {
@@ -349,6 +412,253 @@ void main() {
       expect(backend.pinBodies.single, {'pin': '2580'});
       expect(find.text('PIN created. Log in with your mobile number and this PIN from now on.'), findsOneWidget);
       expect(find.text('Change PIN'), findsWidgets);
+    });
+  });
+
+  group('no-SMS repository calls', () {
+    late List<http.Request> log;
+    ApiClient client(http.Response Function(http.Request) h) {
+      log = [];
+      return ApiClient(
+        baseUrl: 'https://api.test',
+        tokens: MemoryTokenStore(),
+        httpClient: MockClient((r) async {
+          log.add(r);
+          return h(r);
+        }),
+      );
+    }
+
+    test('phoneVerification reads GET /auth/options; anything but "none" means SMS', () async {
+      for (final (answer, expected) in [('none', 'none'), ('sms', 'sms'), ('other', 'sms')]) {
+        final auth = AuthRepository(client((_) => json(200, {'phoneVerification': answer})));
+        expect(await auth.phoneVerification(), expected);
+        expect(log.single.method, 'GET');
+        expect(log.single.url.path, '/auth/options');
+      }
+    });
+
+    test('signUp posts number, name, PIN and device, saves the session and returns a complete user with a PIN', () async {
+      final auth = AuthRepository(client((_) => json(201, tokens(userJson(), isNewUser: true))));
+      final user = await auth.signUp(phone: ' 9876543210 ', fullName: ' Ravi Kumar ', pin: '2580');
+      expect(log.single.method, 'POST');
+      expect(log.single.url.path, '/auth/signup');
+      expect(jsonDecode(log.single.body), {'phone': '9876543210', 'fullName': 'Ravi Kumar', 'pin': '2580', 'deviceName': 'Android app'});
+      expect(user.profileComplete, isTrue);
+      expect(user.pinSet, isTrue);
+      expect(auth.api.hasAccessToken, isTrue);
+      expect(await auth.api.tokens.readRefreshToken(), '00000000-0000-4000-8000-000000000000.secret');
+    });
+
+    test('signUp maps PHONE_REGISTERED, WEAK_PIN, VALIDATION_FAILED and PHONE_VERIFICATION_OFF', () async {
+      for (final (status, code) in [(409, 'PHONE_REGISTERED'), (400, 'WEAK_PIN'), (400, 'VALIDATION_FAILED'), (403, 'PHONE_VERIFICATION_OFF')]) {
+        final auth = AuthRepository(client((_) => json(status, {'statusCode': status, 'code': code, 'message': 'm'})));
+        await expectLater(auth.signUp(phone: '9876543210', fullName: 'Ravi', pin: '2580'),
+            throwsA(isA<ApiException>().having((e) => e.code, 'code', code).having((e) => e.status, 'status', status)));
+        expect(auth.api.hasAccessToken, isFalse);
+      }
+    });
+
+    test('resetPinWithCode posts number, code, new PIN and device, and saves the session', () async {
+      final auth = AuthRepository(client((_) => json(200, tokens(userJson()))));
+      await auth.resetPinWithCode(phone: '9876543210', code: ' 482913 ', pin: '3691');
+      expect(log.single.url.path, '/auth/reset-pin');
+      expect(jsonDecode(log.single.body), {'phone': '9876543210', 'code': '482913', 'pin': '3691', 'deviceName': 'Android app'});
+      expect(auth.api.hasAccessToken, isTrue);
+    });
+
+    test('a wrong reset code is a 401 INVALID_CREDENTIALS without a refresh attempt; WEAK_PIN is mapped', () async {
+      var expired = false;
+      final api = client((_) => json(401, {'statusCode': 401, 'code': 'INVALID_CREDENTIALS', 'message': 'The mobile number or reset code is wrong'}));
+      api.onSessionExpired = () => expired = true;
+      await expectLater(AuthRepository(api).resetPinWithCode(phone: '9876543210', code: '000000', pin: '3691'),
+          throwsA(isA<ApiException>().having((e) => e.code, 'code', 'INVALID_CREDENTIALS').having((e) => e.status, 'status', 401)));
+      expect(log.map((r) => r.url.path), ['/auth/reset-pin']);
+      expect(expired, isFalse);
+      final weak = AuthRepository(client((_) => json(400, {'statusCode': 400, 'code': 'WEAK_PIN', 'message': 'm'})));
+      await expectLater(weak.resetPinWithCode(phone: '9876543210', code: '482913', pin: '1111'), throwsA(isA<ApiException>().having((e) => e.code, 'code', 'WEAK_PIN')));
+    });
+
+    test('issuePinReset posts to the member route and parses the code; a refusal keeps the server message', () async {
+      final villages = VillageRepository(client((_) => json(200, {'code': '482913', 'expiresAt': '2030-01-02T10:30:00Z', 'userId': 'u2', 'displayName': 'Suresh Reddy'})));
+      final r = await villages.issuePinReset('v1', 'u2');
+      expect('${log.single.method} ${log.single.url.path}', 'POST /villages/v1/members/u2/pin-reset');
+      expect(r.code, '482913');
+      expect(r.userId, 'u2');
+      expect(r.displayName, 'Suresh Reddy');
+      expect(r.expiresAt, DateTime.utc(2030, 1, 2, 10, 30).toLocal());
+
+      for (final (status, code) in [(403, 'FORBIDDEN'), (404, 'NOT_FOUND')]) {
+        final denied = VillageRepository(client((_) => json(status, {'statusCode': status, 'code': code, 'message': 'You cannot reset your own PIN here.'})));
+        await expectLater(denied.issuePinReset('v1', 'u1'),
+            throwsA(isA<ApiException>().having((e) => e.status, 'status', status).having((e) => e.message, 'message', 'You cannot reset your own PIN here.')));
+      }
+    });
+  });
+
+  group('sign-up and forgot PIN without SMS', () {
+    Future<void> fillNoSmsForm(WidgetTester tester, {String? name, String? code, required String pin, String? confirm}) async {
+      await tester.enterText(find.byKey(const Key('phoneField')), '9876543210');
+      if (name != null) await tester.enterText(find.byKey(const Key('signupNameField')), name);
+      if (code != null) await tester.enterText(find.byKey(const Key('resetCodeField')), code);
+      await tester.enterText(find.byKey(const Key('choosePinField')), pin);
+      await tester.enterText(find.byKey(const Key('repeatPinField')), confirm ?? pin);
+    }
+
+    testWidgets('the login screen offers "Create an account" instead of OTP sign-up', (tester) async {
+      final backend = await startApp(tester, FakeBackend()..phoneVerification = 'none');
+      expect(find.text('New here? Create an account'), findsOneWidget);
+      expect(find.text('New here? Sign up with OTP'), findsNothing);
+      expect(find.text('Forgot PIN?'), findsOneWidget);
+      expect(backend.paths, contains('GET /auth/options'));
+    });
+
+    testWidgets('create an account with name and PIN goes straight home', (tester) async {
+      final backend = await startApp(tester, FakeBackend(pinSet: false, profileComplete: false)
+        ..phoneVerification = 'none'
+        ..registered = false);
+      await tester.tap(find.text('New here? Create an account'));
+      await tester.pumpAndSettle();
+      expect(find.text('Create your account'), findsOneWidget);
+      expect(find.text('Choose a 4-digit PIN'), findsOneWidget);
+
+      await fillNoSmsForm(tester, name: 'Ravi Kumar', pin: '2580', confirm: '2581');
+      await tester.tap(find.text('Create account'));
+      await tester.pumpAndSettle();
+      expect(find.text('The two PINs do not match'), findsOneWidget);
+      expect(backend.signupBodies, isEmpty);
+
+      await fillNoSmsForm(tester, name: 'Ravi Kumar', pin: '2580');
+      await tester.tap(find.text('Create account'));
+      await tester.pumpAndSettle();
+      expect(backend.signupBodies.single, {'phone': '9876543210', 'fullName': 'Ravi Kumar', 'pin': '2580', 'deviceName': 'Android app'});
+      expect(find.text('Mana Village Cricket'), findsOneWidget); // home: no create-PIN or profile step
+      expect(find.text('Create your login PIN'), findsNothing);
+      expect(find.text('Welcome!'), findsNothing);
+      expect(backend.paths, isNot(contains('POST /auth/send-otp')));
+    });
+
+    testWidgets('an already registered number shows the server explanation', (tester) async {
+      await startApp(tester, FakeBackend()..phoneVerification = 'none');
+      await tester.tap(find.text('New here? Create an account'));
+      await tester.pumpAndSettle();
+      await fillNoSmsForm(tester, name: 'Ravi Kumar', pin: '2580');
+      await tester.tap(find.text('Create account'));
+      await tester.pumpAndSettle();
+      expect(find.text('This number is already registered. Log in with your PIN, or ask your village admin for a PIN reset code.'), findsOneWidget);
+      expect(find.text('Create your account'), findsOneWidget);
+      expect(fieldText(tester, 'choosePinField'), isEmpty);
+    });
+
+    testWidgets('a weak PIN at sign-up shows the server explanation', (tester) async {
+      await startApp(tester, FakeBackend(pinSet: false)
+        ..phoneVerification = 'none'
+        ..registered = false);
+      await tester.tap(find.text('New here? Create an account'));
+      await tester.pumpAndSettle();
+      await fillNoSmsForm(tester, name: 'Ravi Kumar', pin: '1111');
+      await tester.tap(find.text('Create account'));
+      await tester.pumpAndSettle();
+      expect(find.text('This PIN is too easy to guess. Avoid repeated digits (1111) and runs (1234).'), findsOneWidget);
+    });
+
+    testWidgets('forgot PIN: the reset code from an admin and a new PIN log in and go home', (tester) async {
+      final backend = await startApp(tester, FakeBackend()..phoneVerification = 'none');
+      await tester.tap(find.text('Forgot PIN?'));
+      await tester.pumpAndSettle();
+      expect(find.text('Forgot your PIN?'), findsOneWidget);
+      expect(find.textContaining('Ask your village admin to open your village'), findsOneWidget);
+      expect(find.text('Reset code from your admin'), findsOneWidget);
+      expect(find.text('Send code'), findsNothing);
+
+      await fillNoSmsForm(tester, code: '482913', pin: '3691');
+      await tester.tap(find.text('Set new PIN'));
+      await tester.pumpAndSettle();
+      expect(backend.resetBodies.single, {'phone': '9876543210', 'code': '482913', 'pin': '3691', 'deviceName': 'Android app'});
+      expect(backend.pin, '3691');
+      expect(find.text('Mana Village Cricket'), findsOneWidget);
+      expect(find.text('Choose a new PIN'), findsNothing);
+    });
+
+    testWidgets('a wrong reset code shows the server message and stays on the screen', (tester) async {
+      final backend = await startApp(tester, FakeBackend()..phoneVerification = 'none');
+      await tester.tap(find.text('Forgot PIN?'));
+      await tester.pumpAndSettle();
+      await fillNoSmsForm(tester, code: '111111', pin: '3691');
+      await tester.tap(find.text('Set new PIN'));
+      await tester.pumpAndSettle();
+      expect(find.text('The mobile number or reset code is wrong, or the code has expired. Ask your village admin for a new code.'), findsOneWidget);
+      expect(find.text('Forgot your PIN?'), findsOneWidget);
+      expect(backend.pin, '2580');
+    });
+
+    testWidgets('a 6-digit code is required before calling the API', (tester) async {
+      final backend = await startApp(tester, FakeBackend()..phoneVerification = 'none');
+      await tester.tap(find.text('Forgot PIN?'));
+      await tester.pumpAndSettle();
+      await fillNoSmsForm(tester, code: '123', pin: '3691');
+      await tester.tap(find.text('Set new PIN'));
+      await tester.pumpAndSettle();
+      expect(find.text('Enter the 6-digit code'), findsOneWidget);
+      expect(backend.resetBodies, isEmpty);
+    });
+
+    testWidgets('in "sms" mode sign-up and forgot PIN still use an OTP', (tester) async {
+      final backend = await startApp(tester, FakeBackend(pinSet: false, isNewUser: true)..phoneVerification = 'sms');
+      expect(find.text('New here? Create an account'), findsNothing);
+      await tester.tap(find.text('Forgot PIN?'));
+      await tester.pumpAndSettle();
+      expect(find.text('Reset your PIN'), findsOneWidget);
+      expect(find.byKey(const Key('resetCodeField')), findsNothing);
+      await tester.tap(find.text('Already have a PIN? Log in'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('New here? Sign up with OTP'));
+      await tester.pumpAndSettle();
+      await enterOtp(tester);
+      expect(find.text('Create your login PIN'), findsOneWidget);
+      expect(backend.paths, containsAll(['POST /auth/send-otp', 'POST /auth/verify-otp']));
+      expect(backend.signupBodies, isEmpty);
+    });
+  });
+
+  group('village admin PIN reset', () {
+    Future<FakeBackend> openMembers(WidgetTester tester) async {
+      final backend = await startApp(tester, FakeBackend(signedIn: true));
+      GoRouter.of(tester.element(find.byType(Scaffold).first)).push('/villages/v1/requests');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Members'));
+      await tester.pumpAndSettle();
+      return backend;
+    }
+
+    testWidgets('Reset PIN shows the one-time code and how to pass it on; not offered for yourself or the owner', (tester) async {
+      final backend = await openMembers(tester);
+      expect(find.byKey(const Key('resetPin-u1')), findsNothing); // yourself, the owner
+      expect(find.byKey(const Key('resetPin-u3')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('resetPin-u2')));
+      await tester.pumpAndSettle();
+      expect(backend.paths, contains('POST /villages/v1/members/u2/pin-reset'));
+      expect(find.text('PIN reset code for Suresh Reddy'), findsOneWidget);
+      expect(find.text('482913'), findsOneWidget);
+      expect(find.textContaining('Tell Suresh Reddy this code, in person or by phone.'), findsOneWidget);
+      expect(find.textContaining('It works once and expires'), findsOneWidget);
+      await tester.tap(find.text('Done'));
+      await tester.pumpAndSettle();
+      expect(find.text('PIN reset code for Suresh Reddy'), findsNothing);
+    });
+
+    testWidgets('a refused reset shows the server explanation', (tester) async {
+      await openMembers(tester);
+      await tester.tap(find.byKey(const Key('resetPin-u3')));
+      await tester.pumpAndSettle();
+      expect(find.text('Only the village owner can reset the PIN of another admin.'), findsOneWidget);
+      expect(find.byType(AlertDialog), findsNothing);
+    });
+
+    test('PinResetCode parses the API payload into local time', () {
+      final r = PinResetCode.fromJson({'code': '000123', 'expiresAt': '2030-01-02T10:30:00Z', 'userId': 'u2', 'displayName': 'Suresh'});
+      expect(r.code, '000123');
+      expect(r.expiresAt.isUtc, isFalse);
     });
   });
 }
