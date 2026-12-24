@@ -32,6 +32,7 @@ export class OtpService {
   async send(phone: string, purpose: OtpPurpose, ip: string | null, userId: string | null = null): Promise<OtpSendResult> {
     const { ttlSeconds, resendCooldownSeconds, maxSendsPerHour, maxAttempts } = this.config.otp;
     const code = String(randomInt(0, 1_000_000)).padStart(6, '0');
+    const id = randomUUID();
 
     await this.dataSource.transaction(async (m) => {
       // Serialise sends per phone so concurrent requests cannot bypass cooldown/quota.
@@ -64,7 +65,6 @@ export class OtpService {
         { phoneE164: phone, purpose, consumedAt: IsNull(), invalidatedAt: IsNull() },
         { invalidatedAt: new Date() },
       );
-      const id = randomUUID();
       await m.insert(OtpVerification, {
         id,
         phoneE164: phone,
@@ -78,7 +78,13 @@ export class OtpService {
       });
     });
 
-    await this.sms.send(phone, `${code} is your Mana Village Cricket verification code. It expires in ${Math.round(ttlSeconds / 60)} minutes. Do not share it.`);
+    try {
+      await this.sms.send(phone, `${code} is your Mana Village Cricket verification code. It expires in ${Math.round(ttlSeconds / 60)} minutes. Do not share it.`);
+    } catch {
+      // Not sent: forget this code, so the user can try again at once (no resend wait for an SMS that never left).
+      await this.dataSource.getRepository(OtpVerification).delete({ id });
+      throw new AppException(HttpStatus.SERVICE_UNAVAILABLE, ErrorCode.SMS_UNAVAILABLE, 'We could not send the code right now. Please try again in a minute.');
+    }
 
     return {
       expiresInSeconds: ttlSeconds,

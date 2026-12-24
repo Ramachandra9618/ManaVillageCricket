@@ -84,6 +84,16 @@ describe('PIN login (integration)', () => {
     expect(audit.map((a: { action: string }) => a.action)).toEqual(['USER_PIN_SET', 'USER_PIN_CHANGED', 'USER_PIN_CHANGED']);
   });
 
+  it('when the SMS cannot be sent, says so and lets the user try again at once', async () => {
+    const phone = nextPhone();
+    ctx.sms.failNext = true;
+    const r = await ctx.http.post(`${API}/auth/send-otp`).send({ phone }).expect(503);
+    expect(r.body).toMatchObject({ code: 'SMS_UNAVAILABLE', message: 'We could not send the code right now. Please try again in a minute.' });
+    // The unsent code is forgotten, so the resend wait (counted from the last code) does not apply.
+    expect((await ctx.ds.query(`SELECT count(*)::int AS n FROM otp_verifications WHERE phone_e164 = $1`, [phone]))[0].n).toBe(0);
+    await login(ctx, { phone });
+  });
+
   it('suspended accounts cannot log in with a PIN', async () => {
     const u = await login(ctx);
     await ctx.http.post(`${API}/auth/pin`).set(u.auth).send({ pin: '8024' }).expect(200);

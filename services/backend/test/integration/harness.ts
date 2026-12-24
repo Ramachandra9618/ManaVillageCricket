@@ -16,7 +16,13 @@ import { districtKey, mandalKey } from '../../src/villages/identity/village-iden
  */
 export class CapturingSms implements SmsSender {
   readonly sent: Array<{ phone: string; message: string }> = [];
+  /** Set to make the next send fail, like an offline SMS gateway. */
+  failNext = false;
   async send(phone: string, message: string) {
+    if (this.failNext) {
+      this.failNext = false;
+      throw new Error('SMS gateway unreachable');
+    }
     this.sent.push({ phone, message });
   }
   lastCode(phone: string): string {
