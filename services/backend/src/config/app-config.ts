@@ -6,6 +6,13 @@ export interface AppConfig {
   port: number;
   apiPrefix: string;
   corsOrigins: string[];
+  /** Number of reverse proxies in front of the API (Express "trust proxy"): 1 behind Caddy or Render. */
+  trustProxy: number;
+  /**
+   * Shared with the website's server (BFF). When the website is hosted separately (e.g. Vercel), every request it
+   * makes comes from its own IP; with this secret it may pass the visitor's real IP for rate limiting and audit.
+   */
+  bffSharedSecret: string | null;
   /** Per-IP request throttling. Always on in production; integration tests switch it off except where tested. */
   rateLimitEnabled: boolean;
   databaseUrl: string;
@@ -75,6 +82,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     isProduction,
     port: int(env, 'PORT', 4000),
     apiPrefix: 'api/v1',
+    trustProxy: int(env, 'TRUST_PROXY', 1, 0),
+    bffSharedSecret: env.BFF_SHARED_SECRET?.trim() || null,
     corsOrigins: (env.CORS_ORIGINS ?? '')
       .split(',')
       .map((o) => o.trim())
@@ -106,6 +115,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
       problems.push('OTP_PEPPER must be a random value of at least 32 characters');
     }
     if (!config.rateLimitEnabled) problems.push('RATE_LIMIT_ENABLED must not be false in production');
+    if (config.bffSharedSecret && config.bffSharedSecret.length < 32) problems.push('BFF_SHARED_SECRET must be a random value of at least 32 characters');
     if (config.otp.devEcho) problems.push('OTP_DEV_ECHO must not be enabled in production');
     if (config.sms.provider === 'console') problems.push('SMS_PROVIDER=console is not allowed in production');
     if (problems.length) throw new Error(`Invalid production configuration:\n - ${problems.join('\n - ')}`);

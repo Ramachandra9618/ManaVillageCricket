@@ -1,5 +1,9 @@
 # Deploying Mana Village Cricket (free, no Docker)
 
+> **Two ways to host:**
+> 1. **Recommended: free hosted services** (Vercel + Render + Neon). Nothing to install or manage; see **[FREE_HOSTING.md](FREE_HOSTING.md)**.
+> 2. **Your own Linux server** (Oracle Cloud free VM or any VPS): this page.
+
 Everything runs on **one free Linux server**: the API, the website, PostgreSQL, and Caddy for automatic HTTPS. Sign-up codes are sent by SMS from **your own Android phone** through the open-source SMS Gateway app. The monthly cost is **₹0**.
 
 ```

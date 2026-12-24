@@ -7,6 +7,7 @@ import { AppModule } from './app.module';
 import { AppException, ErrorCode } from './common/app-exception';
 import { HttpExceptionFilter } from './common/http-exception.filter';
 import { LiveIoAdapter } from './live/live.gateway';
+import { trustBffClientIp } from './common/client-ip';
 import { AppConfig } from './config/app-config';
 
 /** Creates the application with production middleware (used by main.ts and the OpenAPI export). */
@@ -19,7 +20,8 @@ export async function createApp(config: AppConfig): Promise<NestExpressApplicati
 
 /** Applies middleware, prefix, validation and error format. Integration tests call this too. */
 export function configureApp(app: NestExpressApplication, config: AppConfig): NestExpressApplication {
-  app.set('trust proxy', 1);
+  app.set('trust proxy', config.trustProxy);
+  if (config.bffSharedSecret) app.use(trustBffClientIp(config.bffSharedSecret));
   app.use(helmet());
   app.useBodyParser('json', { limit: '100kb' });
   app.enableCors({ origin: config.corsOrigins, credentials: false });

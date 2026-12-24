@@ -9,6 +9,13 @@ import { Public } from './common/auth-context';
 export class HealthController {
   constructor(@InjectDataSource() private readonly dataSource: DataSource) {}
 
+  /** Liveness only (no database): for uptime pings that keep a free host awake without waking the database. */
+  @Public()
+  @Get('live')
+  live() {
+    return { status: 'ok' };
+  }
+
   @Public()
   @Get()
   async health() {

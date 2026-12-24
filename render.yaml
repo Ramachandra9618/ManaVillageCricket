@@ -1,0 +1,42 @@
+# Render Blueprint: the API (NestJS) on Render's free plan. Render → New → Blueprint → pick this repository.
+# The website runs on Vercel and the database on Neon: see deploy/FREE_HOSTING.md.
+services:
+  - type: web
+    name: mana-village-cricket-api
+    runtime: node
+    plan: free
+    region: singapore
+    autoDeploy: true
+    # Only the API's packages (dev ones too: the TypeScript compiler builds it).
+    buildCommand: npm ci --include=dev --workspace @mvc/backend --include-workspace-root && cd services/backend && npx tsc -p tsconfig.build.json
+    # Database migrations run on every start; they never delete match history.
+    startCommand: cd services/backend && npx typeorm migration:run -d dist/database/data-source.js && node dist/main.js
+    healthCheckPath: /api/v1/health/live
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      - key: HOST
+        value: 0.0.0.0
+      - key: TRUST_PROXY
+        value: "1"
+      - key: JWT_ACCESS_SECRET
+        generateValue: true
+      - key: OTP_PEPPER
+        generateValue: true
+      - key: OTP_DEV_ECHO
+        value: "false"
+      - key: SMS_PROVIDER
+        value: android-gateway
+      # Filled in on the Render dashboard (deploy/FREE_HOSTING.md):
+      - key: DATABASE_URL
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false
+      - key: BFF_SHARED_SECRET
+        sync: false
+      - key: SMS_GATEWAY_USERNAME
+        sync: false
+      - key: SMS_GATEWAY_PASSWORD
+        sync: false

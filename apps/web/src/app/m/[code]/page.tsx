@@ -1,7 +1,7 @@
 import { cookies, headers } from 'next/headers';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { API_BASE, AT } from '@/lib/server/bff';
+import { API_BASE, AT, clientIpHeaders } from '@/lib/server/bff';
 
 export const dynamic = 'force-dynamic';
 
@@ -16,7 +16,7 @@ export default async function ShareLinkPage({ params }: { params: Promise<{ code
   let matchId: string | null = null;
   try {
     const res = await fetch(`${API_BASE}/matches/share/${encodeURIComponent(code)}`, {
-      headers: { accept: 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}), ...(xff ? { 'x-forwarded-for': xff } : {}) },
+      headers: { accept: 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}), ...(xff ? { 'x-forwarded-for': xff } : {}), ...clientIpHeaders(xff?.split(',')[0]?.trim()) },
       cache: 'no-store',
     });
     if (res.ok) matchId = ((await res.json()) as { matchId: string }).matchId;

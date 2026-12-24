@@ -34,6 +34,16 @@ export function clearSessionCookies(res: NextResponse) {
   for (const name of [AT, RT, EXP]) res.cookies.set(name, '', { path: '/', expires: new Date(0) });
 }
 
+const BFF_SHARED_SECRET = process.env.BFF_SHARED_SECRET;
+
+/**
+ * When the website and API are hosted apart (website on Vercel), the API sees this server's IP for every visitor.
+ * With the shared secret, the visitor's IP is passed along so rate limits and the audit log stay per visitor.
+ */
+export function clientIpHeaders(clientIp: string | null | undefined): Record<string, string> {
+  return BFF_SHARED_SECRET && clientIp ? { 'x-mvc-client-ip': clientIp, 'x-mvc-bff-secret': BFF_SHARED_SECRET } : {};
+}
+
 /** Headers forwarded to the API: client IP (for rate limiting/audit) and user agent. */
 export function forwardHeaders(req: NextRequest, accessToken?: string): HeadersInit {
   const xff = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim();
@@ -41,6 +51,7 @@ export function forwardHeaders(req: NextRequest, accessToken?: string): HeadersI
     'content-type': 'application/json',
     accept: 'application/json',
     ...(xff ? { 'x-forwarded-for': xff } : {}),
+    ...clientIpHeaders(xff),
     ...(req.headers.get('user-agent') ? { 'user-agent': req.headers.get('user-agent')! } : {}),
     ...(accessToken ? { authorization: `Bearer ${accessToken}` } : {}),
   };
