@@ -118,7 +118,7 @@ export function VillagePlayers({ village, onChanged }: { village: VillageDetail;
         <ul className="squad-list" data-testid="village-players">
           {data.items.map((p) => (
             <li key={p.id}>
-              <PlayerAvatar name={p.displayName} id={p.id} />
+              <PlayerAvatar name={p.displayName} id={p.id} photoUrl={p.photoUrl} />
               <div className="grow">
                 <Link href={`/players/${p.id}`} className="name" style={{ color: 'inherit', textDecoration: 'none', fontWeight: 700 }}>
                   {p.displayName} {p.isLinked && <IconVerified width={15} height={15} aria-label="Has an account" style={{ color: 'var(--primary)', verticalAlign: -2 }} />}

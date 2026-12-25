@@ -38,7 +38,12 @@ export async function loginViaUi(page: Page, phone: string, fullName?: string) {
   }).toPass();
   await submit.click();
   await page.waitForURL((url) => !url.pathname.startsWith('/login'));
-  if (fullName) await expect(page).toHaveURL(/\/dashboard/);
+  if (fullName) {
+    // New accounts are offered an optional photo first.
+    await expect(page).toHaveURL(/\/welcome\/photo/);
+    await page.getByRole('button', { name: 'Skip for now' }).click();
+    await expect(page).toHaveURL(/\/dashboard/);
+  }
 }
 
 export async function fillVillage(page: Page, v: { name: string; state: string; district: string; mandal: string }) {

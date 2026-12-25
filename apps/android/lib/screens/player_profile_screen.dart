@@ -79,7 +79,7 @@ class _PlayerProfileScreenState extends State<PlayerProfileScreen> {
           padding: const EdgeInsets.all(16),
           children: [
             Row(children: [
-              JerseyAvatar(number: p.jerseyNumber, name: p.displayName),
+              JerseyAvatar(number: p.jerseyNumber, name: p.displayName, photoUrl: p.photoUrl),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

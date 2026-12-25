@@ -4,6 +4,7 @@ import type { SendOtpResponse, SessionDto, UserDto } from '@mvc/shared-types';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { FormEvent, Suspense, useCallback, useEffect, useState } from 'react';
 import { Alert, ErrorText, fmtDate } from '@/components/ui';
+import { ProfilePhotoPicker } from '@/components/ProfilePhoto';
 import { api, errorMessage } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 
@@ -88,6 +89,12 @@ function ProfileInner() {
 
       {!welcome && (
         <>
+          <section className="card stack">
+            <h2>
+              Profile photo <span className="hint">(optional)</span>
+            </h2>
+            <ProfilePhotoPicker compact />
+          </section>
           <ChangePin onChanged={async () => (await reload(), await loadSessions())} />
           {smsVerification && <ChangePhone onChanged={reload} />}
           <section className="card">

@@ -91,6 +91,8 @@ export class PlayersService {
     this.assertPlausibleDob(dto.dateOfBirth);
 
     const displayName = memberName ?? dto.displayName ?? auth.user.fullName;
+    const [linked]: Array<{ profile_image_url: string | null }> = linkedUserId ? await this.dataSource.query(`SELECT profile_image_url FROM users WHERE id = $1`, [linkedUserId]) : [];
+    const linkedPhoto = linked?.profile_image_url ?? null;
     const candidates = await this.findCandidates(village.id, displayName, dto.dateOfBirth ?? null);
     if (candidates.length && !dto.confirmNotDuplicate) {
       throw AppException.conflict(
@@ -105,6 +107,7 @@ export class PlayersService {
         const saved = await m.getRepository(Player).save({
           villageId: village.id,
           userId: linkedUserId,
+          photoUrl: linkedPhoto,
           displayName,
           nameNormalized: normalizePersonName(displayName),
           namePhonetic: personPhoneticKey(displayName),
@@ -306,7 +309,8 @@ export class PlayersService {
         if (existing) {
           throw AppException.conflict(ErrorCode.PLAYER_EXISTS, 'That member already has a player profile in this village', { existingPlayerId: existing.id });
         }
-        await m.update(Player, { id: playerId }, { userId });
+        // The account's profile photo, if any, shows on the player profile too.
+        await m.query(`UPDATE players SET user_id = $2, photo_url = COALESCE((SELECT profile_image_url FROM users WHERE id = $2), photo_url), updated_at = now() WHERE id = $1`, [playerId, userId]);
         await this.audit.log({ actorUserId: auth.user.id, action: 'PLAYER_LINKED', entityType: 'player', entityId: playerId, metadata: { userId }, meta }, m);
       });
     } catch (e) {
@@ -322,7 +326,7 @@ export class PlayersService {
       if (!player) throw AppException.notFound('Player');
       await this.policy.assertCanManage(auth, player.villageId, m);
       if (!player.userId) throw AppException.conflict(ErrorCode.INVALID_STATE_TRANSITION, 'This player is not linked to an account');
-      await m.update(Player, { id: playerId }, { userId: null });
+      await m.query(`UPDATE players SET user_id = NULL, photo_url = CASE WHEN photo_url LIKE 'users/%' THEN NULL ELSE photo_url END, updated_at = now() WHERE id = $1`, [playerId]);
       await this.audit.log({ actorUserId: auth.user.id, action: 'PLAYER_UNLINKED', entityType: 'player', entityId: playerId, metadata: { userId: player.userId }, meta }, m);
     });
     return this.get(playerId, auth);

@@ -1,6 +1,7 @@
 import 'package:go_router/go_router.dart';
 
 import 'screens/home_screen.dart';
+import 'screens/profile_photo.dart';
 import 'screens/leaderboards_screen.dart';
 import 'screens/login_screen.dart';
 import 'screens/match_create_screen.dart';
@@ -48,6 +49,7 @@ GoRouter buildRouter(SessionController session) {
           // First a login PIN (new users, "Forgot PIN", existing users without one), then the profile.
           if (session.needsPin) return loc == '/set-pin' ? null : '/set-pin';
           if (!session.profileComplete && loc != '/profile') return '/profile?welcome=1';
+          if (session.offerPhoto) return loc == '/welcome/photo' ? null : '/welcome/photo';
           if (loc == '/splash' || loc == '/login' || loc == '/otp' || loc == '/set-pin') return '/home';
           return null;
       }
@@ -69,6 +71,7 @@ GoRouter buildRouter(SessionController session) {
       ),
       GoRoute(path: '/set-pin', builder: (_, _) => const SetPinScreen()),
       GoRoute(path: '/home', builder: (_, _) => const HomeScreen()),
+      GoRoute(path: '/welcome/photo', builder: (_, _) => const WelcomePhotoScreen()),
       GoRoute(path: '/profile', builder: (_, s) => ProfileScreen(welcome: s.uri.queryParameters['welcome'] == '1')),
       GoRoute(path: '/villages', builder: (_, _) => const VillageSearchScreen()),
       GoRoute(path: '/villages/new', builder: (_, _) => const VillageRegisterScreen()),

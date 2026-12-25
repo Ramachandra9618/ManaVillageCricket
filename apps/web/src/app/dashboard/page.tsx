@@ -27,7 +27,7 @@ export default function Dashboard() {
     <div className="stack-lg">
       <section className="banner">
         <div className="banner-main">
-          {me && <PlayerAvatar name={me.user.fullName ?? '?'} id={me.user.id} size="lg" />}
+          {me && <PlayerAvatar name={me.user.fullName ?? '?'} id={me.user.id} size="lg" photoUrl={me.user.profileImageUrl} />}
           <div>
             <h1>Namaste{me?.user.fullName ? `, ${me.user.fullName.split(' ')[0]}` : ''}</h1>
             <div className="meta">Your villages, teams and player profiles in one place.</div>
@@ -177,7 +177,7 @@ export default function Dashboard() {
             {players.map((p) => (
               <Link key={p.id} href={`/players/${p.id}`} className="card card-link">
                 <div className="card-title">
-                  <PlayerAvatar name={p.displayName} id={p.id} />
+                  <PlayerAvatar name={p.displayName} id={p.id} photoUrl={p.photoUrl} />
                   <div>
                     <h3>{p.displayName}</h3>
                     <div className="muted small">{p.village?.name}</div>

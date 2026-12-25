@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 
-const PROTECTED = ['/set-pin', '/dashboard', '/profile', '/villages/new', '/admin', '/notifications', '/matches/new'];
+const PROTECTED = ['/set-pin', '/dashboard', '/profile', '/villages/new', '/admin', '/notifications', '/matches/new', '/welcome'];
 
 /**
  * Redirects anonymous visitors away from signed-in pages. This is a UX convenience only:
@@ -17,4 +17,4 @@ export function middleware(req: NextRequest) {
   return NextResponse.next();
 }
 
-export const config = { matcher: ['/set-pin', '/dashboard/:path*', '/profile/:path*', '/villages/new', '/admin/:path*', '/notifications', '/matches/new'] };
+export const config = { matcher: ['/set-pin', '/dashboard/:path*', '/profile/:path*', '/villages/new', '/admin/:path*', '/notifications', '/matches/new', '/welcome/:path*'] };

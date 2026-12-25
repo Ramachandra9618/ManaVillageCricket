@@ -39,7 +39,7 @@ function accessTokenExpiring(): boolean {
   return !!exp && Date.now() > exp - 10_000;
 }
 
-type Options = { method?: 'GET' | 'POST' | 'PATCH' | 'DELETE'; body?: unknown; query?: Record<string, string | number | boolean | undefined | null> };
+type Options = { method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'; body?: unknown; query?: Record<string, string | number | boolean | undefined | null> };
 
 /** Calls the API through the BFF (/bff/*). Refreshes the session transparently once on 401. */
 export async function api<T>(path: string, opts: Options = {}): Promise<T> {

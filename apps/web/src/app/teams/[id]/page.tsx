@@ -206,7 +206,7 @@ function SquadRow({ p, canManage, isMe, onCaptain, onRemove }: { p: SquadPlayer;
   return (
     <li className={p.isCaptain ? 'is-captain' : undefined}>
       <span className="jersey">{p.jerseyNumber ?? '–'}</span>
-      <PlayerAvatar name={p.displayName} id={p.id} size="sm" />
+      <PlayerAvatar name={p.displayName} id={p.id} size="sm" photoUrl={p.photoUrl} />
       <div className="grow">
         <Link href={`/players/${p.id}`} style={{ color: 'inherit', textDecoration: 'none', fontWeight: 700 }}>
           {p.displayName}
@@ -287,7 +287,7 @@ function AddPlayersDialog({ team, onChanged, onClose }: { team: TeamDetail; onCh
           {items.map((p) => (
             <li key={p.id} className="row spread">
               <div className="player-tile">
-                <PlayerAvatar name={p.displayName} id={p.id} size="sm" />
+                <PlayerAvatar name={p.displayName} id={p.id} size="sm" photoUrl={p.photoUrl} />
                 <div>
                   <div className="name">{p.displayName}</div>
                   <RolePill role={p.primaryRole} />

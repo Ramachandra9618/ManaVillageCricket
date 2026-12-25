@@ -9,7 +9,9 @@ import 'package:mana_village_cricket/api/api_client.dart';
 import 'package:mana_village_cricket/api/models.dart';
 import 'package:mana_village_cricket/api/repositories.dart';
 import 'package:mana_village_cricket/api/token_store.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:mana_village_cricket/main.dart';
+import 'package:mana_village_cricket/screens/profile_photo.dart';
 
 import 'stats_widgets_test.dart' show playerDetail;
 
@@ -26,7 +28,8 @@ Map<String, dynamic> tokens(Map<String, dynamic> user, {bool isNewUser = false})
       'user': user,
     };
 
-Map<String, dynamic> userJson({bool pinSet = true, bool profileComplete = true}) => {
+Map<String, dynamic> userJson({bool pinSet = true, bool profileComplete = true, String? photo}) => {
+      'profileImageUrl': photo,
       'id': 'u1',
       'phone': '+919876543210',
       'fullName': profileComplete ? 'Ravi Kumar' : null,
@@ -55,6 +58,10 @@ class FakeBackend {
   String resetCode = '482913';
   final signupBodies = <Map<String, dynamic>>[];
   final resetBodies = <Map<String, dynamic>>[];
+
+  /// The profile photo path, and the uploaded photos (base64).
+  String? photo;
+  final photoUploads = <String>[];
 
   /// Members who have a player profile in v1 (user id -> player id), and the "Add as player" requests.
   final playerOf = <String, String>{'u3': 'p3'};
@@ -106,6 +113,14 @@ class FakeBackend {
           'page': 1,
           'limit': 50,
         });
+      case '/users/me/photo':
+        if (req.method == 'PUT') {
+          photoUploads.add(body['image'] as String);
+          photo = 'users/u1/photo?v=${photoUploads.length}';
+        } else {
+          photo = null;
+        }
+        return json(200, user);
       case '/villages/v1/players':
         playerBodies.add(body);
         final userId = body['memberUserId'] as String;
@@ -161,7 +176,7 @@ class FakeBackend {
     return json(404, {'statusCode': 404, 'code': 'NOT_FOUND', 'message': 'Not found'});
   }
 
-  Map<String, dynamic> get user => userJson(pinSet: pinSet, profileComplete: profileComplete);
+  Map<String, dynamic> get user => userJson(pinSet: pinSet, profileComplete: profileComplete, photo: photo);
 
   static Map<String, dynamic> member(String id, String name, String? role, [String? playerId]) => {
         'playerId': playerId,
@@ -544,10 +559,46 @@ void main() {
       await tester.tap(find.text('Create account'));
       await tester.pumpAndSettle();
       expect(backend.signupBodies.single, {'phone': '9876543210', 'fullName': 'Ravi Kumar', 'pin': '2580', 'deviceName': 'Android app'});
+      // An optional photo is offered once; Skip goes home.
+      expect(find.text('Add a photo?'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('photoSkip')));
+      await tester.pumpAndSettle();
+      expect(backend.photoUploads, isEmpty);
       expect(find.text('Mana Village Cricket'), findsOneWidget); // home: no create-PIN or profile step
       expect(find.text('Create your login PIN'), findsNothing);
       expect(find.text('Welcome!'), findsNothing);
       expect(backend.paths, isNot(contains('POST /auth/send-otp')));
+    });
+
+    testWidgets('after sign-up a photo can be added from the gallery, then Continue goes home; it can be removed from the profile', (tester) async {
+      photoSource = (source) async => source == ImageSource.gallery ? [0xff, 0xd8, 0xff, 0xe0] : null;
+      addTearDown(() => photoSource = pickShrunkPhoto);
+      final backend = await startApp(tester, FakeBackend(pinSet: false, profileComplete: false)
+        ..phoneVerification = 'none'
+        ..registered = false);
+      await tester.tap(find.text('New here? Create an account'));
+      await tester.pumpAndSettle();
+      await fillNoSmsForm(tester, name: 'Ravi Kumar', pin: '2580');
+      await tester.tap(find.text('Create account'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('choosePhoto')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('photoGallery')));
+      await tester.pumpAndSettle();
+      expect(backend.photoUploads, [base64Encode([0xff, 0xd8, 0xff, 0xe0])]);
+      expect(find.text('Change photo'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('photoContinue')));
+      await tester.pumpAndSettle();
+      expect(find.text('Mana Village Cricket'), findsOneWidget);
+
+      GoRouter.of(tester.element(find.byType(Scaffold).first)).push('/profile');
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(find.byKey(const Key('removePhoto')), 200);
+      await tester.tap(find.byKey(const Key('removePhoto')));
+      await tester.pumpAndSettle();
+      expect(backend.photo, isNull);
+      expect(find.text('Add a photo'), findsOneWidget);
     });
 
     testWidgets('an already registered number shows the server explanation', (tester) async {

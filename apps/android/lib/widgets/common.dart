@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 
 import '../theme.dart';
 import '../api/api_client.dart';
+import '../config.dart';
 
 String errorText(Object e) => e is ApiException ? e.userMessage : 'Something went wrong. Please try again.';
 
@@ -115,20 +116,53 @@ class CaptainBadge extends StatelessWidget {
   }
 }
 
-/// Round avatar with the jersey number, or the player's initials when there is none.
+/// Round avatar: the person's photo when they added one, otherwise the jersey number or initials.
 class JerseyAvatar extends StatelessWidget {
   final int? number;
   final String name;
-  const JerseyAvatar({super.key, required this.number, required this.name});
+  final String? photoUrl;
+  const JerseyAvatar({super.key, required this.number, required this.name, this.photoUrl});
+
+  @override
+  Widget build(BuildContext context) {
+    if (photoUrl != null) return PersonAvatar(name: name, photoUrl: photoUrl);
+    final scheme = Theme.of(context).colorScheme;
+    return CircleAvatar(
+      backgroundColor: number != null ? scheme.primaryContainer : scheme.surfaceContainerHighest,
+      foregroundColor: number != null ? scheme.onPrimaryContainer : scheme.onSurfaceVariant,
+      child: Text(number != null ? '#$number' : _initials(name), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+    );
+  }
+}
+
+String _initials(String name) => name.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).take(2).map((w) => w[0].toUpperCase()).join();
+
+/// A person's photo (from the API), or their initials when there is none or it cannot load.
+class PersonAvatar extends StatelessWidget {
+  final String name;
+  final String? photoUrl;
+  final double radius;
+  const PersonAvatar({super.key, required this.name, this.photoUrl, this.radius = 20});
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final initials = name.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).take(2).map((w) => w[0].toUpperCase()).join();
-    return CircleAvatar(
-      backgroundColor: number != null ? scheme.primaryContainer : scheme.surfaceContainerHighest,
-      foregroundColor: number != null ? scheme.onPrimaryContainer : scheme.onSurfaceVariant,
-      child: Text(number != null ? '#$number' : initials, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+    final initials = CircleAvatar(
+      radius: radius,
+      backgroundColor: scheme.primaryContainer,
+      foregroundColor: scheme.onPrimaryContainer,
+      child: Text(_initials(name), style: TextStyle(fontWeight: FontWeight.w800, fontSize: radius * 0.7)),
+    );
+    if (photoUrl == null) return initials;
+    return ClipOval(
+      child: Image.network(
+        apiPhotoUrl(photoUrl!),
+        key: Key('photo-$photoUrl'),
+        width: radius * 2,
+        height: radius * 2,
+        fit: BoxFit.cover,
+        errorBuilder: (_, _, _) => initials,
+      ),
     );
   }
 }

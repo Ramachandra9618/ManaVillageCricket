@@ -148,7 +148,7 @@ class _VillagePlayersScreenState extends State<VillagePlayersScreen> {
           final p = items[i - 1];
           return Card(
             child: ListTile(
-              leading: JerseyAvatar(number: p.jerseyNumber, name: p.displayName),
+              leading: JerseyAvatar(number: p.jerseyNumber, name: p.displayName, photoUrl: p.photoUrl),
               title: Text(p.displayName),
               subtitle: Text(p.teams.isEmpty ? 'No team' : p.teams.map((t) => t.name).join(', ')),
               trailing: StatusChip(p.roleLabel),

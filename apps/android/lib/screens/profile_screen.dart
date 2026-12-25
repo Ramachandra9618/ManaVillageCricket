@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../api/repositories.dart';
 import '../state/session.dart';
 import '../widgets/common.dart';
+import 'profile_photo.dart';
 import 'set_pin_screen.dart';
 
 /// Profile completion (after first login) and profile/settings screen.
@@ -98,6 +99,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
               const SizedBox(height: 8),
               FilledButton(onPressed: _busy ? null : _save, child: Text(_busy ? 'Saving…' : (widget.welcome ? 'Save and continue' : 'Save profile'))),
               if (!widget.welcome) ...[
+                const Divider(height: 40),
+                Text('Profile photo (optional)', style: Theme.of(context).textTheme.titleMedium),
+                const SizedBox(height: 12),
+                const ProfilePhotoPicker(),
                 const Divider(height: 40),
                 ChangePinSection(hasPin: session.pinSet),
                 const Divider(height: 40),

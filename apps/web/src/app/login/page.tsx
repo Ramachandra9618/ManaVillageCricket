@@ -65,7 +65,12 @@ function LoginFlow() {
   /** Where to go after logging in: in SMS mode create a PIN first if needed, then the profile for new users. */
   function proceed(user: UserDto, mustSetPin: boolean) {
     const next = safeNext(params.get('next'));
-    const afterPin = user.profileComplete ? next : `/profile?welcome=1&next=${encodeURIComponent(next)}`;
+    // New accounts are offered an (optional) photo next; everyone else goes straight on.
+    const afterPin = !user.profileComplete
+      ? `/profile?welcome=1&next=${encodeURIComponent(next)}`
+      : mode === 'signup'
+        ? `/welcome/photo?next=${encodeURIComponent(next)}`
+        : next;
     router.replace(mustSetPin ? `/set-pin?${mode === 'forgot' ? 'reset=1&' : ''}next=${encodeURIComponent(afterPin)}` : afterPin);
   }
 

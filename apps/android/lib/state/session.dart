@@ -49,10 +49,14 @@ class SessionController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Loads the user after a login. [resetPin] marks a "Forgot PIN" OTP login.
-  Future<void> completeLogin({bool resetPin = false}) async {
+  /// Right after sign-up the app offers an (optional) profile photo once.
+  bool offerPhoto = false;
+
+  /// Loads the user after a login. [resetPin] marks a "Forgot PIN" OTP login; [newAccount] offers a photo next.
+  Future<void> completeLogin({bool resetPin = false, bool newAccount = false}) async {
     me = await auth.me();
     resettingPin = resetPin;
+    offerPhoto = newAccount;
     _pinPromptSkipped = false;
     status = SessionStatus.signedIn;
     notifyListeners();
@@ -71,6 +75,11 @@ class SessionController extends ChangeNotifier {
     notifyListeners();
   }
 
+  void photoOfferDone() {
+    offerPhoto = false;
+    notifyListeners();
+  }
+
   void skipPinPrompt() {
     _pinPromptSkipped = true;
     resettingPin = false;
@@ -85,6 +94,7 @@ class SessionController extends ChangeNotifier {
     }
     me = null;
     resettingPin = false;
+    offerPhoto = false;
     status = SessionStatus.signedOut;
     notifyListeners();
   }

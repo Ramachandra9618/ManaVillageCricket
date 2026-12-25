@@ -33,6 +33,8 @@ import { TeamsService } from './teams/teams.service';
 import { ReferenceController } from './reference/reference.controller';
 import { ReferenceService } from './reference/reference.service';
 import { SettingsService } from './settings/settings.service';
+import { PhotosController } from './users/photos.controller';
+import { PhotosService } from './users/photos.service';
 import { UsersController } from './users/users.controller';
 import { UsersService } from './users/users.service';
 import { AccessRequestsService } from './villages/access-requests.service';
@@ -60,8 +62,8 @@ export class AuthModule {}
 
 @Module({
   imports: [AuthModule],
-  controllers: [UsersController],
-  providers: [UsersService],
+  controllers: [UsersController, PhotosController],
+  providers: [UsersService, PhotosService],
 })
 export class UsersModule {}
 

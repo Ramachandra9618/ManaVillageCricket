@@ -221,7 +221,7 @@ class _TeamDetailsScreenState extends State<TeamDetailsScreen> {
     return Card(
       key: Key('squad-${p.id}'),
       child: ListTile(
-        leading: JerseyAvatar(number: p.jerseyNumber, name: p.displayName),
+        leading: JerseyAvatar(number: p.jerseyNumber, name: p.displayName, photoUrl: p.photoUrl),
         title: Row(children: [
           Flexible(child: Text(p.displayName, overflow: TextOverflow.ellipsis)),
           if (isMine) ...[const SizedBox(width: 6), const StatusChip('You')],
@@ -376,7 +376,7 @@ class _AddPlayersSheetState extends State<_AddPlayersSheet> {
                         children: items
                             .map((p) => ListTile(
                                   key: Key('candidate-${p.id}'),
-                                  leading: JerseyAvatar(number: p.jerseyNumber, name: p.displayName),
+                                  leading: JerseyAvatar(number: p.jerseyNumber, name: p.displayName, photoUrl: p.photoUrl),
                                   title: Text(p.displayName),
                                   subtitle: Text([p.roleLabel, if (p.teams.isNotEmpty) p.teams.map((t) => t.name).join(', ')].join(' · ')),
                                   trailing: _adding.contains(p.id)

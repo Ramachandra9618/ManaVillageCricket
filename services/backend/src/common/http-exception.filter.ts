@@ -39,6 +39,11 @@ export class HttpExceptionFilter implements ExceptionFilter {
         : status === 429 ? ErrorCode.RATE_LIMITED
         : status < 500 ? ErrorCode.VALIDATION_FAILED
         : ErrorCode.INTERNAL;
+    } else if ((exception as { type?: string })?.type === 'entity.too.large') {
+      // The JSON body parser's size limit (a photo that is far too big, for example).
+      status = HttpStatus.PAYLOAD_TOO_LARGE;
+      code = ErrorCode.VALIDATION_FAILED;
+      message = 'The request is too large. For a photo, choose a smaller one.';
     } else {
       this.logger.error(exception instanceof Error ? exception.stack : String(exception));
     }

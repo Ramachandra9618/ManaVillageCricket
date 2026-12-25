@@ -13,6 +13,12 @@ async function call<T>(page: Page, method: string, path: string, body?: unknown)
   ) as Promise<T>;
 }
 
+/** A real 40×24 PNG (solid green), so the browser can decode, crop and re-encode it. */
+const PNG = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAACgAAAAYCAIAAAAH5iiXAAAAKElEQVR4nGOQLXEdEMQwavGoxaMWj1o8avGoxaMWj1o8avGoxcPHYgAuECKuKkR4agAAAABJRU5ErkJggg==',
+  'base64',
+);
+
 async function pinLogin(page: Page, phone: string, pin: string) {
   await page.goto('/login');
   await page.waitForLoadState('networkidle');
@@ -38,7 +44,16 @@ test('create an account with number, name and PIN (no SMS); log in with the PIN;
   await page.getByLabel('Choose a 4-digit PIN').fill(TEST_PIN);
   await page.getByLabel('Confirm PIN').fill(TEST_PIN);
   await page.getByRole('button', { name: 'Create account' }).click();
+
+  // Next: an optional photo. Add one (a real image, shrunk in the browser), then continue.
+  await expect(page.getByRole('heading', { name: 'Add a photo?' })).toBeVisible();
+  await page.getByLabel('Choose a photo').setInputFiles({ name: 'me.png', mimeType: 'image/png', buffer: PNG });
+  const avatar = page.getByTestId('profile-photo').locator('img');
+  await expect(avatar).toBeVisible();
+  expect(await avatar.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
+  await page.getByRole('button', { name: 'Continue' }).click();
   await expect(page).toHaveURL(/\/dashboard/);
+  await expect(page.locator('.user-chip img')).toBeVisible();
 
   // The number is taken now.
   await page.context().clearCookies();
@@ -56,8 +71,10 @@ test('create an account with number, name and PIN (no SMS); log in with the PIN;
   await pinLogin(page, phone.replace('+91', ''), TEST_PIN);
   await expect(page).toHaveURL(/\/dashboard/);
 
-  // Change the PIN on the profile page; changing the number needs SMS, so it is not offered.
+  // Change the PIN on the profile page; changing the number needs SMS, so it is not offered. The photo can be removed there.
   await page.goto('/profile');
+  await page.getByTestId('profile-photo').getByRole('button', { name: 'Remove' }).click();
+  await expect(page.getByTestId('profile-photo').getByRole('button', { name: 'Add a photo' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Change mobile number' })).toHaveCount(0);
   const card = page.getByTestId('change-pin');
   await card.getByLabel('Current PIN').fill(TEST_PIN);

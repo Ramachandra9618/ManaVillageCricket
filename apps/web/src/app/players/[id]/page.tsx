@@ -63,7 +63,7 @@ function PlayerPageInner() {
 
       <section className="banner">
         <div className="banner-main">
-          <PlayerAvatar name={player.displayName} id={player.id} size="lg" />
+          <PlayerAvatar name={player.displayName} id={player.id} size="lg" photoUrl={player.photoUrl} />
           <div style={{ minWidth: 0 }}>
             <h1>
               {player.displayName} {player.isLinked && <IconVerified width={22} height={22} aria-label="Has an account" style={{ verticalAlign: -3, color: '#7fe0a6' }} />}

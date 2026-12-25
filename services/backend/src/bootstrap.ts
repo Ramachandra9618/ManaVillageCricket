@@ -23,7 +23,8 @@ export function configureApp(app: NestExpressApplication, config: AppConfig): Ne
   app.set('trust proxy', config.trustProxy);
   if (config.bffSharedSecret) app.use(trustBffClientIp(config.bffSharedSecret));
   app.use(helmet());
-  app.useBodyParser('json', { limit: '100kb' });
+  // 256 KB leaves room for a profile photo (apps send about 30 KB; the server caps the image at 150 KB).
+  app.useBodyParser('json', { limit: '256kb' });
   app.enableCors({ origin: config.corsOrigins, credentials: false });
   app.useWebSocketAdapter(new LiveIoAdapter(app, config.corsOrigins));
   app.setGlobalPrefix(config.apiPrefix);

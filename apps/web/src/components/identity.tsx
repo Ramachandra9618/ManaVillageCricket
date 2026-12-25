@@ -21,7 +21,15 @@ export function initials(name: string, max = 2) {
 type Size = 'sm' | 'md' | 'lg';
 const sizeClass = (base: string, size: Size) => (size === 'md' ? base : `${base} ${base}-${size}`);
 
-export function PlayerAvatar({ name, id, size = 'md' }: { name: string; id?: string; size?: Size }) {
+/** An API photo path (users/{id}/photo?v=...) as the website loads it, through the BFF. */
+export const photoSrc = (path: string) => `/bff/${path.replace(/^\//, '')}`;
+
+/** Round avatar: the person's photo when they added one, otherwise their initials. */
+export function PlayerAvatar({ name, id, size = 'md', photoUrl }: { name: string; id?: string; size?: Size; photoUrl?: string | null }) {
+  if (photoUrl) {
+    // eslint-disable-next-line @next/next/no-img-element -- small same-origin photo, already sized by the uploader
+    return <img src={photoSrc(photoUrl)} alt="" className={sizeClass('avatar', size)} style={{ objectFit: 'cover', padding: 0 }} aria-hidden loading="lazy" />;
+  }
   return (
     <span className={sizeClass('avatar', size)} style={{ background: colorFor(id ?? name) }} aria-hidden>
       {initials(name)}

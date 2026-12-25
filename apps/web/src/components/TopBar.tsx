@@ -65,7 +65,7 @@ export function TopBar() {
                 {unread > 0 && <span className="count">{unread > 99 ? '99+' : unread}</span>}
               </Link>
               <Link href="/profile" className="user-chip" title="Your profile">
-                <PlayerAvatar name={me.user.fullName ?? '?'} id={me.user.id} size="sm" />
+                <PlayerAvatar name={me.user.fullName ?? '?'} id={me.user.id} size="sm" photoUrl={me.user.profileImageUrl} />
                 <span className="user-name">{me.user.fullName ?? 'Complete profile'}</span>
               </Link>
               <button className="btn btn-ghost-light btn-small logout" onClick={signOut}>

@@ -75,9 +75,17 @@ export function jsonError(status: number, code: string, message: string) {
   return NextResponse.json({ statusCode: status, code, message }, { status });
 }
 
-/** Copies an upstream API response (status + JSON body) into a NextResponse. */
+/** Copies an upstream API response (status + JSON body, or an image byte for byte) into a NextResponse. */
 export async function relay(upstream: Response): Promise<NextResponse> {
   if (upstream.status === 204) return new NextResponse(null, { status: 204 });
+  const type = upstream.headers.get('content-type') ?? '';
+  if (type.startsWith('image/')) {
+    // Profile photos: versioned URLs, so the API's long cache lifetime is safe to pass on.
+    return new NextResponse(await upstream.arrayBuffer(), {
+      status: upstream.status,
+      headers: { 'content-type': type, 'cache-control': upstream.headers.get('cache-control') ?? 'no-store', 'x-content-type-options': 'nosniff' },
+    });
+  }
   const text = await upstream.text();
   return new NextResponse(text, {
     status: upstream.status,

@@ -15,9 +15,12 @@ class User {
   final bool pinSet;
   final DateTime? createdAt;
 
-  User({required this.id, required this.phone, this.fullName, this.email, required this.status, required this.profileComplete, this.pinSet = false, this.createdAt});
+  /// Optional profile photo: an API path (users/{id}/photo?v=...), see [apiPhotoUrl].
+  final String? profileImageUrl;
 
-  User withPinSet() => User(id: id, phone: phone, fullName: fullName, email: email, status: status, profileComplete: profileComplete, pinSet: true, createdAt: createdAt);
+  User({required this.id, required this.phone, this.fullName, this.email, required this.status, required this.profileComplete, this.pinSet = false, this.createdAt, this.profileImageUrl});
+
+  User withPinSet() => User(id: id, phone: phone, fullName: fullName, email: email, status: status, profileComplete: profileComplete, pinSet: true, createdAt: createdAt, profileImageUrl: profileImageUrl);
 
   factory User.fromJson(Map<String, dynamic> j) => User(
         id: j['id'] as String,
@@ -28,6 +31,7 @@ class User {
         profileComplete: j['profileComplete'] as bool? ?? false,
         pinSet: j['pinSet'] as bool? ?? false,
         createdAt: _date(j['createdAt']),
+        profileImageUrl: j['profileImageUrl'] as String?,
       );
 }
 

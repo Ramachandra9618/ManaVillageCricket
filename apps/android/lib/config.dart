@@ -15,3 +15,6 @@ class AppConfig {
     defaultValue: 'http://localhost:3000',
   );
 }
+
+/// Full address of a photo path from the API (users/{id}/photo?v=...).
+String apiPhotoUrl(String path) => '${AppConfig.apiBaseUrl}/${path.replaceFirst(RegExp('^/'), '')}';

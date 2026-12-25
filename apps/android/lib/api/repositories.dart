@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'api_client.dart';
 import 'models.dart';
 
@@ -63,6 +65,11 @@ class AuthRepository {
   }
 
   Future<Me> me() async => Me.fromJson(await api.get('auth/me') as Map<String, dynamic>);
+
+  /// Sets or replaces the optional profile photo ([bytes]: an already shrunk JPEG/PNG/WebP).
+  Future<User> setPhoto(List<int> bytes) async => User.fromJson(await api.put('users/me/photo', {'image': base64Encode(bytes)}) as Map<String, dynamic>);
+
+  Future<User> removePhoto() async => User.fromJson(await api.delete('users/me/photo') as Map<String, dynamic>);
 
   Future<User> updateProfile({required String fullName, String? email}) async {
     final j = await api.patch('users/me', {'fullName': fullName.trim(), 'email': (email == null || email.trim().isEmpty) ? null : email.trim()});

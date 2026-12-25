@@ -124,7 +124,7 @@ class _HomeScreenState extends State<HomeScreen> {
             children: list
                 .map((p) => Card(
                       child: ListTile(
-                        leading: JerseyAvatar(number: p.jerseyNumber, name: p.displayName),
+                        leading: JerseyAvatar(number: p.jerseyNumber, name: p.displayName, photoUrl: p.photoUrl),
                         title: Text(p.village?.name ?? p.displayName),
                         subtitle: Text([p.roleLabel, if (p.teams.isNotEmpty) p.teams.map((t) => t.name).join(', ') else 'No team'].join(' · ')),
                         onTap: () => _open('/players/${p.id}'),
@@ -152,7 +152,11 @@ class _HomeScreenState extends State<HomeScreen> {
             Text('EVERY VILLAGE. EVERY MATCH.', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w700, letterSpacing: 1, color: Brand.onPitchMuted)),
           ]),
         ]),
-        actions: [NotificationBell(key: _bell), IconButton(tooltip: 'Profile & settings', icon: const Icon(Icons.account_circle), onPressed: () => context.push('/profile'))],
+        actions: [NotificationBell(key: _bell), IconButton(
+            tooltip: 'Profile & settings',
+            icon: me?.user.profileImageUrl != null ? PersonAvatar(name: me!.user.fullName ?? '?', photoUrl: me.user.profileImageUrl, radius: 15) : const Icon(Icons.account_circle),
+            onPressed: () => context.push('/profile'),
+          )],
       ),
       floatingActionButton: FloatingActionButton.extended(
         backgroundColor: Brand.pitch700,

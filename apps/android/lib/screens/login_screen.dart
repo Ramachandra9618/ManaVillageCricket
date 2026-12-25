@@ -89,7 +89,8 @@ class _LoginScreenState extends State<LoginScreen> {
         await auth.resetPinWithCode(phone: _phone.text, code: _code.text, pin: _pin.text);
       }
       if (!mounted) return;
-      await context.read<SessionController>().completeLogin(); // router redirects
+      // A new account is offered an optional photo next; the router redirects.
+      await context.read<SessionController>().completeLogin(newAccount: _mode == _Mode.signUp);
     } catch (e) {
       setState(() {
         _error = errorText(e);
