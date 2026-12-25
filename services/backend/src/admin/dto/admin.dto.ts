@@ -37,6 +37,11 @@ export class AdminVillagesQueryDto extends PaginationQueryDto {
   status?: string;
 }
 
+export class AdminDeleteDto {
+  @ApiProperty({ description: 'Why it is being deleted (kept in the audit log)' }) @Transform(trim) @IsString() @Length(3, 500)
+  reason: string;
+}
+
 export class AdminVillageStatusDto {
   @ApiProperty({ enum: ['SUSPEND', 'REACTIVATE'] })
   @IsIn(['SUSPEND', 'REACTIVATE'])

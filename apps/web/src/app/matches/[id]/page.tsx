@@ -11,6 +11,7 @@ import { LiveIndicator, Scoreboard, SCORE_ONLY, useScore } from '@/components/sc
 import { ShareMatch } from '@/components/share';
 import { Alert, Dialog, ErrorText, fmtDate } from '@/components/ui';
 import { api, ApiError, errorMessage } from '@/lib/api';
+import { AdminDeleteButton } from '@/components/AdminDelete';
 import { useAuth } from '@/lib/auth';
 
 type DialogState =
@@ -133,6 +134,11 @@ function MatchPageInner() {
           </p>
         )}
         {match.statusReason && closed && <p style={{ textAlign: 'center', margin: '0.6rem 0 0', color: 'var(--on-pitch-muted)' }}>Reason: {match.statusReason}</p>}
+        {me?.isPlatformAdmin && (
+          <div className="row" style={{ justifyContent: 'center', marginTop: '0.9rem' }}>
+            <AdminDeleteButton kind="match" id={match.id} name={match.title} after="/matches" />
+          </div>
+        )}
       </section>
 
       {/* Invitation states */}

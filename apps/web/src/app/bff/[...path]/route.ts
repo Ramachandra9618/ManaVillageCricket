@@ -11,7 +11,8 @@ async function proxy(req: NextRequest, ctx: { params: Promise<{ path: string[] }
   if (req.method !== 'GET' && !isSameOrigin(req)) return jsonError(403, 'FORBIDDEN', 'Cross-origin request rejected');
 
   const url = `${API_BASE}/${path.map(encodeURIComponent).join('/')}${req.nextUrl.search}`;
-  const body = req.method === 'GET' || req.method === 'DELETE' ? undefined : await req.text();
+  // A DELETE may carry a body too (the platform admin's reason for deleting).
+  const body = req.method === 'GET' ? undefined : await req.text();
   try {
     const upstream = await fetch(url, {
       method: req.method,

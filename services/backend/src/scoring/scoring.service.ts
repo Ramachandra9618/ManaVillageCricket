@@ -519,6 +519,8 @@ export class ScoringService {
               "noBalls" int, catches int, "runOuts" int, stumpings int)`,
       [ctx.match.id, JSON.stringify(lines)],
     );
+    // Players deleted by a platform admin keep their balls on the scorecard but have no statistics.
+    await m.query(`DELETE FROM player_match_stats WHERE match_id = $1 AND player_id IN (SELECT id FROM players WHERE status = 'DELETED')`, [ctx.match.id]);
   }
 
   /** Recalculates one match's statistics (backfill and the stats:rebuild script). */

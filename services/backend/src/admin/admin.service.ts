@@ -130,6 +130,73 @@ export class AdminService {
     });
   }
 
+  /**
+   * Permanently deletes a match in any status with everything recorded for it (squads, scorers, toss, balls, result
+   * and player statistics). Leaderboards and career figures drop it at once because they read player_match_stats.
+   */
+  async deleteMatch(matchId: string, reason: string, auth: AuthContext, meta: RequestMeta) {
+    await this.dataSource.transaction(async (m) => {
+      const [match]: Array<{ id: string; title: string; status: string }> = await m.query(`SELECT id, title, status FROM matches WHERE id = $1 FOR UPDATE`, [matchId]);
+      if (!match) throw AppException.notFound('Match');
+      const sides = `SELECT id FROM match_teams WHERE match_id = $1`;
+      // Lets the ball_events append-only trigger allow this one match's balls to go, until the transaction ends.
+      await m.query(`SELECT set_config('mvc.admin_delete_match', $1, true)`, [matchId]);
+      await m.query(`DELETE FROM player_match_stats WHERE match_id = $1`, [matchId]);
+      await m.query(`DELETE FROM match_results WHERE match_id = $1`, [matchId]);
+      await m.query(`DELETE FROM ball_event_corrections WHERE innings_id IN (SELECT id FROM innings WHERE match_id = $1)`, [matchId]);
+      await m.query(`DELETE FROM ball_events WHERE match_id = $1`, [matchId]);
+      await m.query(`DELETE FROM match_tosses WHERE match_id = $1`, [matchId]);
+      await m.query(`DELETE FROM innings WHERE match_id = $1`, [matchId]);
+      await m.query(`DELETE FROM match_scorers WHERE match_team_id IN (${sides})`, [matchId]);
+      await m.query(`DELETE FROM match_squads WHERE match_id = $1`, [matchId]);
+      await m.query(`DELETE FROM match_officials WHERE match_id = $1`, [matchId]);
+      await m.query(`DELETE FROM match_teams WHERE match_id = $1`, [matchId]);
+      await m.query(`DELETE FROM notifications WHERE entity_type = 'match' AND entity_id = $1`, [matchId]);
+      await m.query(`DELETE FROM matches WHERE id = $1`, [matchId]);
+      await this.audit.log({ actorUserId: auth.user.id, action: 'MATCH_DELETED', entityType: 'match', entityId: matchId, metadata: { title: match.title, status: match.status, reason }, meta }, m);
+    });
+  }
+
+  /**
+   * Deletes any player. One who never appeared in a match is removed outright. One who did stays as an anonymous
+   * "Deleted player" (status DELETED) so old scorecards keep their balls; their statistics are removed and they are
+   * hidden from every list, team and profile.
+   */
+  async deletePlayer(playerId: string, reason: string, auth: AuthContext, meta: RequestMeta) {
+    return this.dataSource.transaction(async (m) => {
+      const [player]: Array<{ id: string; display_name: string; village_id: string; status: string }> = await m.query(
+        `SELECT id, display_name, village_id, status FROM players WHERE id = $1 FOR UPDATE`,
+        [playerId],
+      );
+      if (!player || player.status === 'DELETED') throw AppException.notFound('Player');
+      const [{ played }]: Array<{ played: boolean }> = await m.query(
+        `SELECT EXISTS (SELECT 1 FROM match_squads WHERE player_id = $1)
+             OR EXISTS (SELECT 1 FROM match_teams WHERE captain_player_id = $1 OR wicket_keeper_player_id = $1)
+             OR EXISTS (SELECT 1 FROM ball_events WHERE $1 IN (striker_id, non_striker_id, bowler_id, dismissed_player_id, fielder_id))
+             OR EXISTS (SELECT 1 FROM player_match_stats WHERE player_id = $1) AS played`,
+        [playerId],
+      );
+      await m.query(`UPDATE teams SET captain_player_id = NULL WHERE captain_player_id = $1`, [playerId]);
+      await m.query(`DELETE FROM team_players WHERE player_id = $1`, [playerId]);
+      if (played) {
+        await m.query(`DELETE FROM player_match_stats WHERE player_id = $1`, [playerId]);
+        await m.query(
+          `UPDATE players SET status = 'DELETED', display_name = 'Deleted player', name_normalized = 'deleted player', name_phonetic = '',
+                  user_id = NULL, date_of_birth = NULL, jersey_number = NULL, photo_url = NULL, batting_style = NULL, bowling_style = NULL, updated_at = now()
+            WHERE id = $1`,
+          [playerId],
+        );
+      } else {
+        await m.query(`DELETE FROM players WHERE id = $1`, [playerId]);
+      }
+      await this.audit.log(
+        { actorUserId: auth.user.id, action: 'PLAYER_DELETED', entityType: 'player', entityId: playerId, metadata: { name: player.display_name, villageId: player.village_id, keptForScorecards: played, reason }, meta },
+        m,
+      );
+      return { deleted: true, keptForScorecards: played };
+    });
+  }
+
   /** PENDING_REVIEW villages with their duplicate candidates and registration context. */
   async listReviews(page: number, limit: number) {
     const [villages, total] = await this.dataSource.getRepository(Village).findAndCount({

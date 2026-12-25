@@ -10,6 +10,7 @@ import { BATTING_LABEL, BOWLING_LABEL, PlayerAvatar, ROLE_LABEL } from '@/compon
 import { PlayerForm } from '@/components/players/PlayerForm';
 import { Alert, Dialog, ErrorText } from '@/components/ui';
 import { api, errorMessage } from '@/lib/api';
+import { AdminDeleteButton } from '@/components/AdminDelete';
 import { useAuth } from '@/lib/auth';
 
 const fmtDay = (iso: string) => new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
@@ -78,13 +79,14 @@ function PlayerPageInner() {
               {current.some((t) => t.isCaptain) && <span className="badge badge-gold">Captain</span>}
             </div>
           </div>
-          {(player.viewer?.canEdit || canManage) && (
+          {(player.viewer?.canEdit || canManage || me?.isPlatformAdmin) && (
             <div className="banner-actions">
               {player.viewer?.canEdit && (
                 <button className="btn btn-secondary" onClick={() => setDialog('edit')}>
                   <IconEdit /> Edit player
                 </button>
               )}
+              <AdminDeleteButton kind="player" id={player.id} name={player.displayName} after={`/villages/${player.village.id}?tab=players`} />
             </div>
           )}
         </div>

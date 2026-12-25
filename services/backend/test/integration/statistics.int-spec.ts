@@ -1,5 +1,6 @@
 import { randomUUID } from 'crypto';
-import { API, createTestContext, login, RAMPUR_TG, resetData, TestContext, TestUser } from './harness';
+import { ScoringService } from '../../src/scoring/scoring.service';
+import { API, createTestContext, login, makeSuperAdmin, RAMPUR_TG, resetData, TestContext, TestUser } from './harness';
 
 /** Phase 6 acceptance criteria (PRD Phase 6): history, search, statistics from official records, corrections, links. */
 describe('Match history and statistics (integration)', () => {
@@ -207,5 +208,59 @@ describe('Match history and statistics (integration)', () => {
     expect(arjun.history.map((m: { teamName: string }) => m.teamName)).toEqual(['Rampur Lions', 'Rampur Lions']); // as they played
     expect((await board(`category=runs&teamId=${lions.id}`)).items[0]).toMatchObject({ displayName: 'Lion Arjun', value: 13 });
     await ctx.http.get(`${API}/players/${randomUUID()}/stats`).expect(404);
+  });
+
+  describe('platform admin deletes players and matches', () => {
+    let admin: TestUser;
+    beforeAll(async () => {
+      admin = await login(ctx, { name: 'Platform Admin' });
+      await makeSuperAdmin(ctx, admin.id);
+    });
+
+    it('only a platform admin can delete, with a reason', async () => {
+      await ctx.http.delete(`${API}/admin/matches/${done[0]}`).set(organiser.auth).send({ reason: 'not mine' }).expect(403);
+      await ctx.http.delete(`${API}/admin/players/${tigers.players[0]}`).set(organiser.auth).send({ reason: 'not mine' }).expect(403);
+      await ctx.http.delete(`${API}/admin/matches/${done[0]}`).set(admin.auth).send({}).expect(400);
+      await ctx.http.delete(`${API}/admin/matches/${randomUUID()}`).set(admin.auth).send({ reason: 'test data' }).expect(404);
+    });
+
+    it('removes a player who never played outright', async () => {
+      const spare = await ctx.http.post(`${API}/villages/${villageId}/players`).set(organiser.auth).send({ displayName: 'Spare Sravan', confirmNotDuplicate: true }).expect(201);
+      await ctx.http.post(`${API}/teams/${tigers.id}/players`).set(organiser.auth).send({ playerId: spare.body.id }).expect(201);
+      const res = await ctx.http.delete(`${API}/admin/players/${spare.body.id}`).set(admin.auth).send({ reason: 'Test entry' }).expect(200);
+      expect(res.body).toEqual({ deleted: true, keptForScorecards: false });
+      expect((await ctx.ds.query(`SELECT count(*)::int n FROM players WHERE id = $1`, [spare.body.id]))[0].n).toBe(0);
+      await ctx.http.get(`${API}/players/${spare.body.id}`).expect(404);
+    });
+
+    it('keeps a player who played as "Deleted player" on scorecards, without statistics or a profile', async () => {
+      const bowler = tigers.players[0];
+      const res = await ctx.http.delete(`${API}/admin/players/${bowler}`).set(admin.auth).send({ reason: 'Asked to be removed' }).expect(200);
+      expect(res.body.keptForScorecards).toBe(true);
+      await ctx.http.get(`${API}/players/${bowler}`).expect(404);
+      await ctx.http.get(`${API}/players/${bowler}/stats`).expect(404);
+      await ctx.http.delete(`${API}/admin/players/${bowler}`).set(admin.auth).send({ reason: 'again' }).expect(404);
+      expect((await ctx.ds.query(`SELECT count(*)::int n FROM player_match_stats WHERE player_id = $1`, [bowler]))[0].n).toBe(0);
+      expect(JSON.stringify((await ctx.http.get(`${API}/matches/${done[0]}/scorecard`).expect(200)).body)).toContain('Deleted player');
+      const team = (await ctx.http.get(`${API}/teams/${tigers.id}`).expect(200)).body;
+      expect(JSON.stringify(team)).not.toContain(bowler);
+      const wickets = (await board('category=wickets')).items.map((i: { playerId: string }) => i.playerId);
+      expect(wickets).not.toContain(bowler);
+      // A later statistics rebuild must not bring them back.
+      await ctx.app.get(ScoringService).rebuildStats(done[0]);
+      expect((await ctx.ds.query(`SELECT count(*)::int n FROM player_match_stats WHERE player_id = $1`, [bowler]))[0].n).toBe(0);
+    });
+
+    it('deletes a completed match with its balls, result and statistics', async () => {
+      const before = (await stats(lions.players[0])).matches;
+      await ctx.http.delete(`${API}/admin/matches/${done[0]}`).set(admin.auth).send({ reason: 'Practice game' }).expect(204);
+      await ctx.http.get(`${API}/matches/${done[0]}`).expect(404);
+      for (const t of ['ball_events', 'innings', 'match_results', 'player_match_stats', 'match_teams', 'match_squads']) {
+        expect((await ctx.ds.query(`SELECT count(*)::int n FROM ${t} WHERE match_id = $1`, [done[0]]))[0].n).toBe(0);
+      }
+      expect((await stats(lions.players[0])).matches).toBe(before - 1);
+      const audit = await ctx.ds.query(`SELECT action FROM audit_logs WHERE action IN ('MATCH_DELETED', 'PLAYER_DELETED')`);
+      expect(audit.map((a: { action: string }) => a.action).sort()).toEqual(['MATCH_DELETED', 'PLAYER_DELETED', 'PLAYER_DELETED']);
+    });
   });
 });

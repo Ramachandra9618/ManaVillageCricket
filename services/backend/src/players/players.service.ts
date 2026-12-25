@@ -142,7 +142,7 @@ export class PlayersService {
               GREATEST(similarity(p.name_normalized, $2), similarity(p.name_phonetic, $3))::float AS score,
               p.name_normalized = $2 AS same_name, p.name_phonetic = $3 AS same_phonetic
          FROM players p
-        WHERE p.village_id = $1 AND ($4::uuid IS NULL OR p.id <> $4)
+        WHERE p.village_id = $1 AND p.status <> 'DELETED' AND ($4::uuid IS NULL OR p.id <> $4)
           AND (p.name_phonetic = $3 OR similarity(p.name_normalized, $2) >= $5 OR similarity(p.name_phonetic, $3) >= $5)
         ORDER BY score DESC, p.display_name
         LIMIT 10`,
@@ -176,6 +176,7 @@ export class PlayersService {
     }
     const status = query.status ?? 'ACTIVE';
     if (status !== 'ALL') add((n) => `p.status = $${n}`, status);
+    else where.push(`p.status <> 'DELETED'`);
     if (query.role) add((n) => `p.primary_role = $${n}`, query.role);
     if (query.notInTeamId) {
       add((n) => `NOT EXISTS (SELECT 1 FROM team_players tp WHERE tp.player_id = p.id AND tp.team_id = $${n} AND tp.left_at IS NULL)`, query.notInTeamId);
@@ -324,7 +325,7 @@ export class PlayersService {
 
   async getOrThrow(playerId: string, manager?: EntityManager): Promise<Player> {
     const player = await (manager ?? this.dataSource.manager).getRepository(Player).findOneBy({ id: playerId });
-    if (!player) throw AppException.notFound('Player');
+    if (!player || player.status === 'DELETED') throw AppException.notFound('Player');
     return player;
   }
 

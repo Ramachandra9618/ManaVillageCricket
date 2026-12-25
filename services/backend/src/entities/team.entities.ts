@@ -33,7 +33,7 @@ export class Player {
   @Column({ type: 'varchar', nullable: true }) bowlingStyle: BowlingStyle | null;
   @Column({ type: 'smallint', nullable: true }) jerseyNumber: number | null;
   @Column({ type: 'text', nullable: true }) photoUrl: string | null;
-  @Column({ type: 'varchar' }) status: ActiveStatus;
+  @Column({ type: 'varchar' }) status: ActiveStatus | 'DELETED';
   @Column({ type: 'uuid' }) createdBy: string;
   @CreateDateColumn({ type: 'timestamptz' }) createdAt: Date;
   @UpdateDateColumn({ type: 'timestamptz' }) updatedAt: Date;

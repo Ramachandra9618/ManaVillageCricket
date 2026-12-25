@@ -114,7 +114,7 @@ export class StatisticsService {
   /** Career statistics and match-by-match performances of one player (PRD §5.4, §12.1). */
   async player(playerId: string, f: StatsFilterDto) {
     const [player]: Array<{ id: string; display_name: string; village_id: string; village_name: string; status: string }> = await this.dataSource.query(
-      `SELECT pl.id, pl.display_name, pl.village_id, v.name AS village_name, pl.status FROM players pl JOIN villages v ON v.id = pl.village_id WHERE pl.id = $1`,
+      `SELECT pl.id, pl.display_name, pl.village_id, v.name AS village_name, pl.status FROM players pl JOIN villages v ON v.id = pl.village_id WHERE pl.id = $1 AND pl.status <> 'DELETED'`,
       [playerId],
     );
     if (!player) throw AppException.notFound('Player');

@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { AuthContext, CurrentAuth, ReqMeta, RequestMeta, RequirePermissions } from '../common/auth-context';
 import { PERMISSIONS } from '../rbac/rbac.service';
@@ -10,6 +10,7 @@ import { PinResetService } from '../villages/pin-reset.service';
 import { AdminService } from './admin.service';
 import {
   AdminAccessRequestsQueryDto,
+  AdminDeleteDto,
   AdminUsersQueryDto,
   AdminUserStatusDto,
   AdminVillagesQueryDto,
@@ -84,6 +85,22 @@ export class AdminController {
   @ApiOperation({ summary: 'Suspend or reactivate a village' })
   villageStatus(@Uuid('id') id: string, @Body() dto: AdminVillageStatusDto, @CurrentAuth() auth: AuthContext, @ReqMeta() meta: RequestMeta) {
     return this.admin.setVillageStatus(id, dto.action, dto.reason, auth, meta);
+  }
+
+  // ---------- Permanent deletion ----------
+  @Delete('matches/:id')
+  @HttpCode(204)
+  @RequirePermissions(PERMISSIONS.VILLAGES_MANAGE)
+  @ApiOperation({ summary: 'Permanently delete a match in any status, with its balls, result and statistics' })
+  async deleteMatch(@Uuid('id') id: string, @Body() dto: AdminDeleteDto, @CurrentAuth() auth: AuthContext, @ReqMeta() meta: RequestMeta) {
+    await this.admin.deleteMatch(id, dto.reason, auth, meta);
+  }
+
+  @Delete('players/:id')
+  @RequirePermissions(PERMISSIONS.VILLAGES_MANAGE)
+  @ApiOperation({ summary: 'Delete a player; one with match history stays on old scorecards as "Deleted player"' })
+  deletePlayer(@Uuid('id') id: string, @Body() dto: AdminDeleteDto, @CurrentAuth() auth: AuthContext, @ReqMeta() meta: RequestMeta) {
+    return this.admin.deletePlayer(id, dto.reason, auth, meta);
   }
 
   // ---------- Duplicate review ----------

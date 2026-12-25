@@ -19,6 +19,7 @@ import { Phase4Scoring1766800000000 } from './migrations/1766800000000-Phase4Sco
 import { Phase6Statistics1766900000000 } from './migrations/1766900000000-Phase6Statistics';
 import { PinLogin1767000000000 } from './migrations/1767000000000-PinLogin';
 import { PinResetCodes1767100000000 } from './migrations/1767100000000-PinResetCodes';
+import { PlayerDeleted1767200000000 } from './migrations/1767200000000-PlayerDeleted';
 import { BallEvent, BallEventCorrection, Innings, MatchResultRow } from '../entities/scoring.entities';
 import { Match, MatchOfficial, MatchScorer, MatchSquad, MatchTeam, MatchToss, Notification } from '../entities/match.entities';
 import { Player, Team, TeamPlayer } from '../entities/team.entities';
@@ -56,7 +57,7 @@ export const ENTITIES = [
   MatchResultRow,
 ];
 
-export const MIGRATIONS = [Phase1Foundation1766400000000, LgdAdminAreas1766500000000, Phase2PlayersTeams1766600000000, Phase3Matches1766700000000, Phase4Scoring1766800000000, Phase6Statistics1766900000000, PinLogin1767000000000, PinResetCodes1767100000000];
+export const MIGRATIONS = [Phase1Foundation1766400000000, LgdAdminAreas1766500000000, Phase2PlayersTeams1766600000000, Phase3Matches1766700000000, Phase4Scoring1766800000000, Phase6Statistics1766900000000, PinLogin1767000000000, PinResetCodes1767100000000, PlayerDeleted1767200000000];
 
 export function buildDataSourceOptions(url: string): DataSourceOptions {
   return {
