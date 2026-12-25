@@ -200,9 +200,16 @@ class PlayerRepository {
   Future<PlayerDetail> get(String id) async => PlayerDetail.fromJson(await api.get('players/$id') as Map<String, dynamic>);
 
   /// Adds a player (or yourself, with `input.self`), translating duplicate conflicts into typed results.
-  Future<CreatePlayerResult> create(String villageId, PlayerInput input, {bool confirmNotDuplicate = false}) async {
+  Future<CreatePlayerResult> create(String villageId, PlayerInput input, {bool confirmNotDuplicate = false}) =>
+      _create(villageId, input.toCreateJson(confirmNotDuplicate: confirmNotDuplicate));
+
+  /// Village admins: an approved member's player profile, linked to their account and named from it.
+  Future<CreatePlayerResult> addMember(String villageId, String userId, {bool confirmNotDuplicate = false}) =>
+      _create(villageId, {'memberUserId': userId, if (confirmNotDuplicate) 'confirmNotDuplicate': true});
+
+  Future<CreatePlayerResult> _create(String villageId, Map<String, dynamic> body) async {
     try {
-      final j = await api.post('villages/$villageId/players', input.toCreateJson(confirmNotDuplicate: confirmNotDuplicate));
+      final j = await api.post('villages/$villageId/players', body);
       return PlayerCreated(PlayerDetail.fromJson(j as Map<String, dynamic>));
     } on ApiException catch (e) {
       final details = e.details is Map<String, dynamic> ? e.details as Map<String, dynamic> : const <String, dynamic>{};

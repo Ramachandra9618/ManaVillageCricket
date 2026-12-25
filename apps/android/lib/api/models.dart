@@ -278,7 +278,10 @@ class Member {
   final String? requestMessage;
   final DateTime? requestedAt;
 
-  Member({required this.membershipId, required this.userId, required this.displayName, required this.status, this.adminRole, this.requestMessage, this.requestedAt});
+  /// Their player profile in this village, if any.
+  final String? playerId;
+
+  Member({required this.membershipId, required this.userId, required this.displayName, required this.status, this.adminRole, this.requestMessage, this.requestedAt, this.playerId});
 
   factory Member.fromJson(Map<String, dynamic> j) => Member(
         membershipId: j['membershipId'] as String,
@@ -288,6 +291,7 @@ class Member {
         adminRole: j['adminRole'] as String?,
         requestMessage: j['requestMessage'] as String?,
         requestedAt: _date(j['requestedAt']),
+        playerId: j['playerId'] as String?,
       );
 }
 

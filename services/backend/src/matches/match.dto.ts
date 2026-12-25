@@ -12,6 +12,7 @@ import {
   IsString,
   IsUUID,
   Length,
+  Matches,
   Max,
   MaxLength,
   Min,
@@ -207,4 +208,18 @@ export class EligiblePlayersQueryDto {
   @ApiPropertyOptional({ description: 'Name search; also finds guest players from other villages' })
   @IsOptional() @Transform(trim) @IsString() @MaxLength(100)
   q?: string;
+}
+
+export class NewGuestDto {
+  @ApiProperty({ enum: ['A', 'B'] }) @IsIn(['A', 'B'])
+  side: 'A' | 'B';
+
+  @ApiProperty({ example: 'Ramesh Goud', description: 'Name of someone with no player profile yet' })
+  @Transform(trim) @IsString() @Length(2, 100)
+  @Matches(/^[\p{L}\p{M}][\p{L}\p{M} .'-]*$/u, { message: "displayName may contain letters, spaces and . ' -" })
+  displayName: string;
+
+  @ApiPropertyOptional({ default: false, description: 'Set true after checking the similar names returned with PLAYER_POSSIBLE_DUPLICATE' })
+  @IsOptional() @IsBoolean()
+  confirmNotDuplicate?: boolean;
 }

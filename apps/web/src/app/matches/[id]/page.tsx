@@ -581,6 +581,32 @@ function SquadDialog({ match, side, onClose, onSaved }: { match: MatchDetail; si
     );
   };
 
+  /** Someone with no player profile: created in this team's village and picked straight away as a guest. */
+  async function addNewGuest(confirmNotDuplicate = false) {
+    const displayName = q.trim();
+    setBusy(true);
+    setError(null);
+    try {
+      const p = await api<EligiblePlayer>(`matches/${match.id}/guests`, { method: 'POST', body: { side, displayName, ...(confirmNotDuplicate ? { confirmNotDuplicate } : {}) } });
+      remember([p]);
+      setGuests((g) => [p, ...g]);
+      setRole(p.playerId, playing.length < match.playersPerSide ? 'XI' : 'SUB');
+      setQ('');
+    } catch (err) {
+      if (err instanceof ApiError && err.code === 'PLAYER_POSSIBLE_DUPLICATE') {
+        const names = ((err.details as { candidates?: Array<{ displayName: string }> })?.candidates ?? []).map((c) => c.displayName).join(', ');
+        setBusy(false);
+        if (confirm(`Already in ${team.villageName}: ${names}.\n\nIf it's the same person, cancel and pick them from the search results. Add ${displayName} as someone new?`)) {
+          return addNewGuest(true);
+        }
+        return;
+      }
+      setError(errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function save(e: FormEvent) {
     e.preventDefault();
     setBusy(true);
@@ -627,6 +653,14 @@ function SquadDialog({ match, side, onClose, onSaved }: { match: MatchDetail; si
                   <input aria-label="Search guest players" placeholder="Search registered players by name" value={q} onChange={(e) => setQ(e.target.value)} />
                 </div>
                 {guests.length > 0 && <ul className="list">{guests.map(pickRow)}</ul>}
+                {q.trim().length >= 2 && guestCount < match.maxGuestsPerTeam && (
+                  <div className="row small" style={{ gap: '0.5rem' }}>
+                    <span className="muted">Not registered anywhere?</span>
+                    <button type="button" className="btn btn-secondary btn-small" disabled={busy} onClick={() => addNewGuest()}>
+                      Add “{q.trim()}” as a new guest
+                    </button>
+                  </div>
+                )}
               </>
             )}
           </div>

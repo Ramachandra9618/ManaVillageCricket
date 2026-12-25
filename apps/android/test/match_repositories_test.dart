@@ -177,6 +177,24 @@ void main() {
       expect(log.last.url.queryParameters, {'side': 'B', 'q': '98765 43210'});
     });
 
+    test('a new guest is added by name; similar names come back first', () async {
+      final log = <http.Request>[];
+      final repo = MatchRepository(client(log, (r) {
+        final body = jsonDecode(r.body) as Map<String, dynamic>;
+        if (body['confirmNotDuplicate'] != true) {
+          return json(409, {'statusCode': 409, 'code': 'PLAYER_POSSIBLE_DUPLICATE', 'message': 'Similar', 'details': {'candidates': [{'playerId': 'p9', 'displayName': 'Ramesh Goud', 'villageName': 'Rampur'}]}});
+        }
+        return json(201, {'playerId': 'p10', 'displayName': 'Ramesh Goud', 'primaryRole': 'BATTER', 'jerseyNumber': null, 'isGuest': true, 'villageName': 'Rampur', 'inOtherSquad': false});
+      }));
+      final first = await repo.addGuest('m1', 'A', ' Ramesh Goud ');
+      expect(first, isA<GuestSimilarNames>().having((g) => g.names, 'names', ['Ramesh Goud']));
+      final second = await repo.addGuest('m1', 'A', 'Ramesh Goud', confirmNotDuplicate: true);
+      expect(second, isA<GuestAdded>().having((g) => g.player.isGuest, 'isGuest', true));
+      expect(log.map((r) => '${r.method} ${r.url.path}').toSet(), {'POST /matches/m1/guests'});
+      expect(jsonDecode(log.first.body), {'side': 'A', 'displayName': 'Ramesh Goud'});
+      expect(jsonDecode(log.last.body), {'side': 'A', 'displayName': 'Ramesh Goud', 'confirmNotDuplicate': true});
+    });
+
     test('notifications: unread count and mark read', () async {
       final log = <http.Request>[];
       final repo = NotificationRepository(client(log, (r) => r.url.path.endsWith('unread-count') ? json(200, {'unread': 3}) : json(200, {'unread': 2})));

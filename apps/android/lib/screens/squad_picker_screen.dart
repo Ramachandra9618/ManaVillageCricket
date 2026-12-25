@@ -103,6 +103,40 @@ class _SquadPickerScreenState extends State<SquadPickerScreen> {
     }
   }
 
+  bool _addingGuest = false;
+
+  /// Someone not registered anywhere: created in this team's village and picked at once as a guest.
+  Future<void> _addNewGuest({bool confirmNotDuplicate = false}) async {
+    final name = _q.text.trim();
+    setState(() => _addingGuest = true);
+    try {
+      final r = await _repo.addGuest(widget.matchId, widget.side, name, confirmNotDuplicate: confirmNotDuplicate);
+      if (!mounted) return;
+      switch (r) {
+        case GuestAdded(:final player):
+          setState(() {
+            _known[player.playerId] = player;
+            _guests = [player, ..._guests];
+            (_playing.length < _perSide ? _playing : _subs).add(player.playerId);
+            _notice = '$name added as a guest.';
+            _error = null;
+          });
+        case GuestSimilarNames(:final names):
+          final ok = await confirmDialog(
+            context,
+            title: 'Similar names already here',
+            message: '${names.join(', ')}\n\nIf it is the same person, cancel and pick them from the list. Otherwise add $name as someone new.',
+            confirm: 'Add as new guest',
+          );
+          if (ok && mounted) return _addNewGuest(confirmNotDuplicate: true);
+      }
+    } catch (e) {
+      if (mounted) setState(() => _error = errorText(e));
+    } finally {
+      if (mounted) setState(() => _addingGuest = false);
+    }
+  }
+
   int get _perSide => _match?.playersPerSide ?? 11;
   int get _guestCount => [..._playing, ..._subs].where((id) => _known[id]?.isGuest ?? false).length;
 
@@ -235,6 +269,16 @@ class _SquadPickerScreenState extends State<SquadPickerScreen> {
             Text('Guests (players from outside the team)', style: text.labelLarge),
             if (_guests.isEmpty) const Padding(padding: EdgeInsets.all(8), child: Text('No other players match.')),
             ..._guests.map(_candidateTile),
+            if (_q.text.trim().length >= 2 && _maxGuests > 0 && _guestCount < _maxGuests)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: OutlinedButton.icon(
+                  key: const Key('newGuest'),
+                  icon: const Icon(Icons.person_add_alt_1),
+                  label: Text('Add “${_q.text.trim()}” as a new guest'),
+                  onPressed: _addingGuest ? null : () => _addNewGuest(),
+                ),
+              ),
           ] else
             Padding(padding: const EdgeInsets.only(top: 8), child: Text('Search by name to add a guest player.', style: text.bodySmall)),
         ],

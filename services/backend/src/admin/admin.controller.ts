@@ -10,6 +10,7 @@ import { PinResetService } from '../villages/pin-reset.service';
 import { AdminService } from './admin.service';
 import {
   AdminAccessRequestsQueryDto,
+  AdminAddToVillageDto,
   AdminDeleteDto,
   AdminUsersQueryDto,
   AdminUserStatusDto,
@@ -85,6 +86,13 @@ export class AdminController {
   @ApiOperation({ summary: 'Suspend or reactivate a village' })
   villageStatus(@Uuid('id') id: string, @Body() dto: AdminVillageStatusDto, @CurrentAuth() auth: AuthContext, @ReqMeta() meta: RequestMeta) {
     return this.admin.setVillageStatus(id, dto.action, dto.reason, auth, meta);
+  }
+
+  @Post('users/:id/memberships')
+  @RequirePermissions(PERMISSIONS.USERS_MANAGE, PERMISSIONS.VILLAGES_MANAGE)
+  @ApiOperation({ summary: 'Add a user to a village as an approved member (approves their pending request if there is one)' })
+  addToVillage(@Uuid('id') id: string, @Body() dto: AdminAddToVillageDto, @CurrentAuth() auth: AuthContext, @ReqMeta() meta: RequestMeta) {
+    return this.admin.addUserToVillage(id, dto.villageId, auth, meta);
   }
 
   // ---------- Permanent deletion ----------

@@ -126,6 +126,21 @@ class MatchRepository {
         return EligiblePlayers.fromJson(j as Map<String, dynamic>);
       });
 
+  /// Someone with no player profile, added by name as a guest for [side]. Similar names in that team's village
+  /// come back as [GuestSimilarNames] first; repeat with [confirmNotDuplicate] once checked.
+  Future<NewGuestResult> addGuest(String id, String side, String displayName, {bool confirmNotDuplicate = false}) async {
+    try {
+      final j = await api.post('matches/$id/guests', {'side': side, 'displayName': displayName.trim(), if (confirmNotDuplicate) 'confirmNotDuplicate': true});
+      return GuestAdded(EligiblePlayer.fromJson(j as Map<String, dynamic>));
+    } on ApiException catch (e) {
+      if (e.code == 'PLAYER_POSSIBLE_DUPLICATE') {
+        final list = (e.details is Map ? (e.details as Map)['candidates'] as List? : null) ?? const [];
+        return GuestSimilarNames(list.map((c) => (c as Map)['displayName'] as String).toList());
+      }
+      _mapError(e);
+    }
+  }
+
   /// Suggested scorers; [q] is a name, or a mobile number to find any registered user.
   Future<List<ScorerCandidate>> scorerCandidates(String id, String side, {String? q}) => _guard(() async {
         final j = await api.get('matches/$id/scorer-candidates', query: {'side': side, 'q': q?.trim()});
@@ -168,4 +183,18 @@ class NotificationRepository {
     final j = await api.post('notifications/read', {'ids': ?ids});
     return j is Map<String, dynamic> ? (j['unread'] as num?)?.toInt() ?? 0 : 0;
   }
+}
+
+/// Result of adding a brand-new guest from the squad picker.
+sealed class NewGuestResult {}
+
+class GuestAdded extends NewGuestResult {
+  final EligiblePlayer player;
+  GuestAdded(this.player);
+}
+
+/// Players with similar names already exist in that team's village.
+class GuestSimilarNames extends NewGuestResult {
+  final List<String> names;
+  GuestSimilarNames(this.names);
 }

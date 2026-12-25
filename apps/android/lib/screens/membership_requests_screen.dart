@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../api/models.dart';
 import '../api/repositories.dart';
 import '../state/session.dart';
+import '../theme.dart';
 import '../widgets/common.dart';
 
 /// Shows a PIN reset code issued for a member, with instructions to pass it on in person.
@@ -94,6 +95,33 @@ class _MemberListState extends State<_MemberList> {
     }
   }
 
+  /// Village admin: make an approved member a player, linked to their account.
+  Future<void> _addAsPlayer(Member m, {bool confirmNotDuplicate = false}) async {
+    setState(() => _error = null);
+    try {
+      final r = await context.read<PlayerRepository>().addMember(widget.villageId, m.userId, confirmNotDuplicate: confirmNotDuplicate);
+      if (!mounted) return;
+      switch (r) {
+        case PlayerCreated():
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${m.displayName} is now a player.')));
+          await _load();
+        case PlayerPossibleDuplicates(:final candidates):
+          final ok = await confirmDialog(
+            context,
+            title: 'Similar names already here',
+            message: '${candidates.map((c) => c.displayName).join(', ')}\n\nIf one of them is ${m.displayName}, cancel. Otherwise add ${m.displayName} as a new player.',
+            confirm: 'Add as new player',
+          );
+          if (ok && mounted) await _addAsPlayer(m, confirmNotDuplicate: true);
+        case PlayerAlreadyExists(:final message):
+          setState(() => _error = message);
+          await _load();
+      }
+    } catch (e) {
+      if (mounted) setState(() => _error = errorText(e));
+    }
+  }
+
   Future<void> _decide(Member m, String action) async {
     try {
       await context.read<VillageRepository>().decide(widget.villageId, m.membershipId, action);
@@ -117,7 +145,11 @@ class _MemberListState extends State<_MemberList> {
             Padding(padding: const EdgeInsets.all(24), child: Text(widget.status == 'PENDING' ? 'No pending requests.' : 'No members yet.', textAlign: TextAlign.center)),
           ..._items!.map((m) => Card(
                 child: ListTile(
-                  title: Row(children: [Flexible(child: Text(m.displayName)), const SizedBox(width: 6), roleChip(m.adminRole)]),
+                  title: Wrap(spacing: 6, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                    Text(m.displayName),
+                    roleChip(m.adminRole),
+                    if (m.playerId != null) const StatusChip('Player', color: Brand.ok),
+                  ]),
                   subtitle: Text([
                     if (m.requestedAt != null) 'Requested ${DateFormat.yMMMd().format(m.requestedAt!)}',
                     if (m.requestMessage != null) '“${m.requestMessage}”',
@@ -128,16 +160,21 @@ class _MemberListState extends State<_MemberList> {
                           IconButton.filled(tooltip: 'Approve', icon: const Icon(Icons.check), onPressed: () => _decide(m, 'APPROVE')),
                           IconButton.outlined(tooltip: 'Reject', icon: const Icon(Icons.close), onPressed: () => _decide(m, 'REJECT')),
                         ])
-                      : Row(mainAxisSize: MainAxisSize.min, children: [
-                          // Nobody resets their own PIN or the owner's here; the server explains any other refusal.
-                          if (m.userId != myId && m.adminRole != 'OWNER')
-                            TextButton(key: Key('resetPin-${m.userId}'), onPressed: () => _resetPin(m), child: const Text('Reset PIN')),
-                          if (m.adminRole == null)
-                            PopupMenuButton<String>(
-                              onSelected: (a) => _decide(m, a),
-                              itemBuilder: (_) => const [PopupMenuItem(value: 'SUSPEND', child: Text('Suspend member'))],
-                            ),
-                        ]),
+                      : PopupMenuButton<String>(
+                          key: Key('memberMenu-${m.userId}'),
+                          tooltip: 'Actions for ${m.displayName}',
+                          onSelected: (a) => switch (a) {
+                            'PLAYER' => _addAsPlayer(m),
+                            'RESET_PIN' => _resetPin(m),
+                            _ => _decide(m, a),
+                          },
+                          itemBuilder: (_) => [
+                            if (m.playerId == null) PopupMenuItem(key: Key('addAsPlayer-${m.userId}'), value: 'PLAYER', child: const Text('Add as player')),
+                            // Nobody resets their own PIN or the owner's here; the server explains any other refusal.
+                            if (m.userId != myId && m.adminRole != 'OWNER') PopupMenuItem(key: Key('resetPin-${m.userId}'), value: 'RESET_PIN', child: const Text('Reset PIN')),
+                            if (m.adminRole == null) const PopupMenuItem(value: 'SUSPEND', child: Text('Suspend member')),
+                          ],
+                        ),
                 ),
               )),
         ],

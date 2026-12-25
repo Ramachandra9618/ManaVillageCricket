@@ -103,8 +103,13 @@ export class MembershipService {
     });
     const admins = await this.dataSource.getRepository(VillageAdmin).findBy({ villageId, revokedAt: IsNull(), userId: In(rows.map((r) => r.userId)) });
     const roleByUser = new Map(admins.map((a) => [a.userId, a.role]));
+    // Each member's player profile in this village, if any (admins use it for "Add as player").
+    const profiles: Array<{ id: string; user_id: string }> = rows.length
+      ? await this.dataSource.query(`SELECT id, user_id FROM players WHERE village_id = $1 AND user_id = ANY($2) AND status <> 'DELETED'`, [villageId, rows.map((r) => r.userId)])
+      : [];
+    const playerByUser = new Map(profiles.map((p) => [p.user_id, p.id]));
     return {
-      items: rows.map((r) => this.toDto(r, r.user!, roleByUser.get(r.userId) ?? null, isManager)),
+      items: rows.map((r) => ({ ...this.toDto(r, r.user!, roleByUser.get(r.userId) ?? null, isManager), playerId: playerByUser.get(r.userId) ?? null })),
       total,
       page: query.page,
       limit: query.limit,

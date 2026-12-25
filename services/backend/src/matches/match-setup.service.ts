@@ -9,7 +9,8 @@ import { Match, MatchOfficial, MatchScorer, MatchSquad, MatchTeam, MatchToss } f
 import { Player } from '../entities/team.entities';
 import { NotificationsService } from '../notifications/notifications.service';
 import { VillagePolicy } from '../villages/village-policy.service';
-import { EligiblePlayersQueryDto, SetOfficialsDto, SquadDto, TossDto } from './match.dto';
+import { EligiblePlayersQueryDto, NewGuestDto, SetOfficialsDto, SquadDto, TossDto } from './match.dto';
+import { normalizePersonName, personPhoneticKey } from '../villages/identity/village-identity';
 import { MatchAccess } from './match-access.service';
 import { ScoringService } from '../scoring/scoring.service';
 import { MatchesService } from './matches.service';
@@ -281,6 +282,54 @@ export class MatchSetupService {
       inOtherSquad: taken.has(r.id),
     });
     return { squad: rows.map((r) => entry(r, false)), guests: guests.map((r) => entry(r, true)), maxGuests: ctx.match.maxGuestsPerTeam };
+  }
+
+  /**
+   * "New guest" in the squad picker: someone with no player profile anywhere. Whoever may pick this side's squad
+   * adds them by name; they join the side's village player list (no account needed) and come back ready to pick,
+   * counting as a guest. Similar names in that village are returned first so an existing profile is reused.
+   */
+  async addGuest(matchId: string, auth: AuthContext, dto: NewGuestDto, meta: RequestMeta) {
+    return this.dataSource.transaction(async (m) => {
+      const ctx = await this.access.load(matchId, m, true);
+      this.access.assertCanManageSide(await this.access.viewer(ctx, auth, m), dto.side);
+      if (!['DRAFT', 'SCHEDULED'].includes(ctx.match.status)) throw AppException.conflict(ErrorCode.MATCH_LOCKED, 'Squads are locked after the toss');
+      if (ctx.match.maxGuestsPerTeam === 0) throw AppException.badRequest(ErrorCode.VALIDATION_FAILED, 'This match does not allow guest players');
+      const side = ctx.sides[dto.side];
+      const normalized = normalizePersonName(dto.displayName);
+      const phonetic = personPhoneticKey(dto.displayName);
+      const similar: Array<{ id: string; display_name: string; village_name: string }> = await m.query(
+        `SELECT p.id, p.display_name, v.name AS village_name FROM players p JOIN villages v ON v.id = p.village_id
+          WHERE p.village_id = $1 AND p.status = 'ACTIVE' AND (p.name_normalized = $2 OR p.name_phonetic = $3 OR similarity(p.name_normalized, $2) >= 0.6)
+          ORDER BY similarity(p.name_normalized, $2) DESC LIMIT 5`,
+        [side.villageId, normalized, phonetic],
+      );
+      if (similar.length && !dto.confirmNotDuplicate) {
+        throw AppException.conflict(ErrorCode.PLAYER_POSSIBLE_DUPLICATE, 'Players with similar names already exist. Pick one of them, or confirm this is someone new.', {
+          candidates: similar.map((s) => ({ playerId: s.id, displayName: s.display_name, villageName: s.village_name })),
+        });
+      }
+      const saved = await m.getRepository(Player).save({
+        villageId: side.villageId,
+        userId: null,
+        displayName: dto.displayName,
+        nameNormalized: normalized,
+        namePhonetic: phonetic,
+        dateOfBirth: null,
+        primaryRole: 'BATTER',
+        battingStyle: null,
+        bowlingStyle: null,
+        jerseyNumber: null,
+        status: 'ACTIVE',
+        createdBy: auth.user.id,
+      });
+      await this.audit.log(
+        { actorUserId: auth.user.id, action: 'PLAYER_CREATED', entityType: 'player', entityId: saved.id, metadata: { villageId: side.villageId, asGuestForMatch: matchId, side: dto.side }, meta },
+        m,
+      );
+      const [village]: Array<{ name: string }> = await m.query(`SELECT name FROM villages WHERE id = $1`, [side.villageId]);
+      return { playerId: saved.id, displayName: saved.displayName, primaryRole: saved.primaryRole, jerseyNumber: null, isGuest: true, villageName: village.name, inOtherSquad: false };
+    });
   }
 
   /** Approved members of the side's village, for choosing the scorer. */

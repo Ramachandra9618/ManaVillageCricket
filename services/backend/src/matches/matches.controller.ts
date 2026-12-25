@@ -14,6 +14,7 @@ import {
   SetOfficialsDto,
   SquadDto,
   TossDto,
+  NewGuestDto,
   UpdateMatchDto,
 } from './match.dto';
 import { MatchSetupService } from './match-setup.service';
@@ -88,6 +89,13 @@ export class MatchesController {
   @ApiOperation({ summary: "A side's team squad, plus guest candidates from any village when q is given" })
   eligible(@Uuid('id') id: string, @CurrentAuth() auth: AuthContext, @Query() q: EligiblePlayersQueryDto) {
     return this.setup.eligiblePlayers(id, auth, q);
+  }
+
+  @Post(':id/guests')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Add someone with no player profile as a guest for one side (then pick them in the playing XI)' })
+  addGuest(@Uuid('id') id: string, @CurrentAuth() auth: AuthContext, @Body() dto: NewGuestDto, @ReqMeta() meta: RequestMeta) {
+    return this.setup.addGuest(id, auth, dto, meta);
   }
 
   @Post(':id/scorers')

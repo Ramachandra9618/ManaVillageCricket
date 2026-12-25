@@ -63,18 +63,34 @@ export class PlayersService {
     const isAdmin = await this.isVillageManager(auth, village.id);
     const isMember = await this.policy.isApprovedMember(village.id, auth.user.id);
 
+    // Whose account the new profile is linked to: yourself, an approved member (village admins only), or nobody.
+    let linkedUserId: string | null = null;
+    let memberName: string | null = null;
+    if (dto.self && dto.memberUserId) throw AppException.badRequest(ErrorCode.VALIDATION_FAILED, 'Use either self or memberUserId');
     if (dto.self) {
       if (!isMember) throw AppException.forbidden('Join the village before registering as one of its players');
       const existing = await this.dataSource.getRepository(Player).findOneBy({ villageId: village.id, userId: auth.user.id });
       if (existing) {
         throw AppException.conflict(ErrorCode.PLAYER_EXISTS, 'You already have a player profile in this village', { existingPlayerId: existing.id });
       }
+      linkedUserId = auth.user.id;
+    } else if (dto.memberUserId) {
+      if (!isAdmin) throw AppException.forbidden('Only village admins can add a member as a player');
+      if (!(await this.policy.isApprovedMember(village.id, dto.memberUserId))) throw AppException.badRequest(ErrorCode.VALIDATION_FAILED, 'This person is not an approved member of the village');
+      const existing = await this.dataSource.getRepository(Player).findOneBy({ villageId: village.id, userId: dto.memberUserId });
+      if (existing && existing.status !== 'DELETED') {
+        throw AppException.conflict(ErrorCode.PLAYER_EXISTS, 'This member already has a player profile in this village', { existingPlayerId: existing.id });
+      }
+      const [member]: Array<{ full_name: string | null }> = await this.dataSource.query(`SELECT full_name FROM users WHERE id = $1 AND status = 'ACTIVE'`, [dto.memberUserId]);
+      memberName = dto.displayName ?? member?.full_name ?? null;
+      if (!memberName) throw AppException.badRequest(ErrorCode.VALIDATION_FAILED, 'This member has no name yet; type their name');
+      linkedUserId = dto.memberUserId;
     } else if (!isAdmin && !(isMember && village.membersCanAddPlayers)) {
       throw AppException.forbidden(isMember ? 'In this village only admins can add other players' : 'Only village members can add players');
     }
     this.assertPlausibleDob(dto.dateOfBirth);
 
-    const displayName = dto.displayName ?? auth.user.fullName;
+    const displayName = memberName ?? dto.displayName ?? auth.user.fullName;
     const candidates = await this.findCandidates(village.id, displayName, dto.dateOfBirth ?? null);
     if (candidates.length && !dto.confirmNotDuplicate) {
       throw AppException.conflict(
@@ -88,7 +104,7 @@ export class PlayersService {
       const player = await this.dataSource.transaction(async (m) => {
         const saved = await m.getRepository(Player).save({
           villageId: village.id,
-          userId: dto.self ? auth.user.id : null,
+          userId: linkedUserId,
           displayName,
           nameNormalized: normalizePersonName(displayName),
           namePhonetic: personPhoneticKey(displayName),
@@ -106,7 +122,7 @@ export class PlayersService {
             action: 'PLAYER_CREATED',
             entityType: 'player',
             entityId: saved.id,
-            metadata: { villageId: village.id, self: !!dto.self, similarPlayersConfirmed: candidates.map((c) => c.player.id) },
+            metadata: { villageId: village.id, self: !!dto.self, forMember: dto.memberUserId ?? null, similarPlayersConfirmed: candidates.map((c) => c.player.id) },
             meta,
           },
           m,

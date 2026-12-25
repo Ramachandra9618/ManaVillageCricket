@@ -11,6 +11,8 @@ import 'package:mana_village_cricket/api/repositories.dart';
 import 'package:mana_village_cricket/api/token_store.dart';
 import 'package:mana_village_cricket/main.dart';
 
+import 'stats_widgets_test.dart' show playerDetail;
+
 // Payloads follow the API contract: POST /auth/login-pin, POST /auth/pin, `user.pinSet`.
 
 http.Response json(int s, Object b) => http.Response(jsonEncode(b), s);
@@ -54,6 +56,10 @@ class FakeBackend {
   final signupBodies = <Map<String, dynamic>>[];
   final resetBodies = <Map<String, dynamic>>[];
 
+  /// Members who have a player profile in v1 (user id -> player id), and the "Add as player" requests.
+  final playerOf = <String, String>{'u3': 'p3'};
+  final playerBodies = <Map<String, dynamic>>[];
+
   FakeBackend({this.pinSet = true, this.profileComplete = true, this.isNewUser = false, this.signedIn = false});
 
   http.Response handle(http.Request req) {
@@ -92,14 +98,19 @@ class FakeBackend {
       case '/villages/v1/members':
         return json(200, {
           'items': [
-            member('u1', 'Ravi Kumar', 'OWNER'),
-            member('u2', 'Suresh Reddy', null),
-            member('u3', 'Anil Rao', 'ADMIN'),
+            member('u1', 'Ravi Kumar', 'OWNER', playerOf['u1']),
+            member('u2', 'Suresh Reddy', null, playerOf['u2']),
+            member('u3', 'Anil Rao', 'ADMIN', playerOf['u3']),
           ],
           'total': 3,
           'page': 1,
           'limit': 50,
         });
+      case '/villages/v1/players':
+        playerBodies.add(body);
+        final userId = body['memberUserId'] as String;
+        playerOf[userId] = 'p-$userId';
+        return json(201, {...playerDetail, 'id': 'p-$userId', 'displayName': 'Suresh Reddy', 'isLinked': true});
       case '/villages/v1/members/u2/pin-reset':
         return json(200, {'code': '482913', 'expiresAt': '2030-01-02T10:30:00Z', 'userId': 'u2', 'displayName': 'Suresh Reddy'});
       case '/villages/v1/members/u3/pin-reset':
@@ -152,7 +163,8 @@ class FakeBackend {
 
   Map<String, dynamic> get user => userJson(pinSet: pinSet, profileComplete: profileComplete);
 
-  static Map<String, dynamic> member(String id, String name, String? role) => {
+  static Map<String, dynamic> member(String id, String name, String? role, [String? playerId]) => {
+        'playerId': playerId,
         'membershipId': 'm-$id',
         'user': {'id': id, 'displayName': name},
         'status': 'APPROVED',
@@ -631,10 +643,19 @@ void main() {
       return backend;
     }
 
+    /// Opens a member's action menu (Add as player, Reset PIN, Suspend).
+    Future<void> openMenu(WidgetTester tester, String userId) async {
+      await tester.tap(find.byKey(Key('memberMenu-$userId')));
+      await tester.pumpAndSettle();
+    }
+
     testWidgets('Reset PIN shows the one-time code and how to pass it on; not offered for yourself or the owner', (tester) async {
       final backend = await openMembers(tester);
+      await openMenu(tester, 'u1');
       expect(find.byKey(const Key('resetPin-u1')), findsNothing); // yourself, the owner
-      expect(find.byKey(const Key('resetPin-u3')), findsOneWidget);
+      await tester.tapAt(Offset.zero);
+      await tester.pumpAndSettle();
+      await openMenu(tester, 'u2');
       await tester.tap(find.byKey(const Key('resetPin-u2')));
       await tester.pumpAndSettle();
       expect(backend.paths, contains('POST /villages/v1/members/u2/pin-reset'));
@@ -649,10 +670,27 @@ void main() {
 
     testWidgets('a refused reset shows the server explanation', (tester) async {
       await openMembers(tester);
+      await openMenu(tester, 'u3');
       await tester.tap(find.byKey(const Key('resetPin-u3')));
       await tester.pumpAndSettle();
       expect(find.text('Only the village owner can reset the PIN of another admin.'), findsOneWidget);
       expect(find.byType(AlertDialog), findsNothing);
+    });
+
+    testWidgets('Add as player makes a member a player linked to their account; members who are players show a badge', (tester) async {
+      final backend = await openMembers(tester);
+      expect(find.text('Player'), findsOneWidget); // Anil Rao already is
+      await openMenu(tester, 'u3');
+      expect(find.byKey(const Key('addAsPlayer-u3')), findsNothing);
+      await tester.tapAt(Offset.zero);
+      await tester.pumpAndSettle();
+
+      await openMenu(tester, 'u2');
+      await tester.tap(find.byKey(const Key('addAsPlayer-u2')));
+      await tester.pumpAndSettle();
+      expect(backend.playerBodies.single, {'memberUserId': 'u2'});
+      expect(find.text('Suresh Reddy is now a player.'), findsOneWidget);
+      expect(find.text('Player'), findsNWidgets(2));
     });
 
     test('PinResetCode parses the API payload into local time', () {

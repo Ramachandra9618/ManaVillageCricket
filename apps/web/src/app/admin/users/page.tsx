@@ -1,8 +1,8 @@
 'use client';
 
-import type { AdminUserDto, Paged } from '@mvc/shared-types';
+import type { AdminUserDto, Paged, VillageSummary } from '@mvc/shared-types';
 import { useCallback, useEffect, useState } from 'react';
-import { ErrorText, fmtDate, Pager } from '@/components/ui';
+import { Alert, ErrorText, fmtDate, Pager } from '@/components/ui';
 import { api, errorMessage } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { ResetPinButton } from '@/components/ResetPin';
@@ -15,6 +15,8 @@ export default function AdminUsersPage() {
   const [page, setPage] = useState(1);
   const [data, setData] = useState<Paged<AdminUserDto> | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [adding, setAdding] = useState<AdminUserDto | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -67,6 +69,7 @@ export default function AdminUsersPage() {
         </select>
       </form>
       <ErrorText error={error} />
+      {notice && <Alert kind="ok">{notice}</Alert>}
       {data && <p className="muted small">{data.total} {data.total === 1 ? 'person' : 'people'}, newest sign-ups first</p>}
       {data && (
         <div className="card table-wrap">
@@ -96,6 +99,11 @@ export default function AdminUsersPage() {
                   <td className="small">{fmtDate(u.createdAt)}</td>
                   <td className="small">{fmtDate(u.lastLoginAt)}</td>
                   <td>
+                    {u.status === 'ACTIVE' && (
+                      <button className="btn btn-small" aria-label={`Add ${u.fullName ?? 'user'} to a village`} onClick={() => setAdding(u)}>
+                        Add to village
+                      </button>
+                    )}{' '}
                     {u.id !== me?.user.id && u.status === 'ACTIVE' && <ResetPinButton path={`admin/users/${u.id}/pin-reset`} name={u.fullName ?? 'this user'} />}{' '}
                     {u.id !== me?.user.id &&
                       (u.status === 'ACTIVE' ? (
@@ -115,6 +123,80 @@ export default function AdminUsersPage() {
         </div>
       )}
       {data && <Pager page={data.page} limit={data.limit} total={data.total} onPage={setPage} />}
+      {adding && (
+        <AddToVillage
+          user={adding}
+          onClose={() => setAdding(null)}
+          onDone={async (msg) => {
+            setAdding(null);
+            setNotice(msg);
+            await load();
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+/** Pick a village and make the user an approved member of it. */
+function AddToVillage({ user, onClose, onDone }: { user: AdminUserDto; onClose: () => void; onDone: (msg: string) => Promise<void> }) {
+  const [q, setQ] = useState('');
+  const [villages, setVillages] = useState<VillageSummary[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    const t = setTimeout(() => {
+      api<Paged<VillageSummary>>('admin/villages', { query: { q: q.trim() || undefined, status: 'ACTIVE', limit: 10 } })
+        .then((r) => setVillages(r.items))
+        .catch((e) => setError(errorMessage(e)));
+    }, 250);
+    return () => clearTimeout(t);
+  }, [q]);
+
+  async function add(v: VillageSummary) {
+    setBusy(true);
+    setError(null);
+    try {
+      await api(`admin/users/${user.id}/memberships`, { method: 'POST', body: { villageId: v.id } });
+      await onDone(`${user.fullName ?? 'The user'} is now a member of ${v.name}.`);
+    } catch (e) {
+      setError(errorMessage(e));
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="dialog-backdrop" onClick={onClose}>
+      <div className="card dialog stack" role="dialog" aria-modal="true" aria-label={`Add ${user.fullName ?? 'user'} to a village`} onClick={(e) => e.stopPropagation()}>
+        <h2>Add {user.fullName ?? 'this user'} to a village</h2>
+        <p className="muted small" style={{ margin: 0 }}>
+          They become an approved member straight away. A pending request of theirs for that village is approved.
+        </p>
+        <input aria-label="Search villages" placeholder="Village name" value={q} onChange={(e) => setQ(e.target.value)} autoFocus />
+        <ErrorText error={error} />
+        <ul className="list">
+          {villages.map((v) => (
+            <li key={v.id} className="row spread">
+              <div>
+                <strong>{v.name}</strong>
+                <div className="muted small">
+                  {v.mandal}, {v.district}
+                </div>
+              </div>
+              <button className="btn btn-small" disabled={busy || !!user.villages?.includes(v.name)} onClick={() => add(v)}>
+                {user.villages?.includes(v.name) ? 'Member' : 'Add'}
+              </button>
+            </li>
+          ))}
+          {villages.length === 0 && <li className="muted small">No villages found.</li>}
+        </ul>
+        <div>
+          <button className="btn btn-secondary" onClick={onClose}>
+            Cancel
+          </button>
+        </div>
+      </div>
     </div>
   );
 }

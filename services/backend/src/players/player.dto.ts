@@ -59,8 +59,12 @@ export class CreatePlayerDto extends PlayerFieldsDto {
   @IsBoolean()
   self?: boolean;
 
+  @ApiPropertyOptional({ description: "Village admins: an approved member's user id; creates their player profile linked to their account (name from their profile)" })
+  @IsOptional() @IsUUID()
+  memberUserId?: string;
+
   @ApiPropertyOptional({ example: 'Ravi Kumar', description: 'Required unless self=true (then your profile name is used)' })
-  @ValidateIf((o: CreatePlayerDto) => !o.self || o.displayName !== undefined)
+  @ValidateIf((o: CreatePlayerDto) => (!o.self && !o.memberUserId) || o.displayName !== undefined)
   @Transform(trim)
   @IsString()
   @Length(2, 100)
@@ -78,8 +82,12 @@ export class CreateVillagePlayerDto extends PlayerFieldsDto {
   @ApiPropertyOptional({ default: false }) @IsOptional() @IsBoolean()
   self?: boolean;
 
+  @ApiPropertyOptional({ description: "Village admins: an approved member's user id; creates their player profile linked to their account (name from their profile)" })
+  @IsOptional() @IsUUID()
+  memberUserId?: string;
+
   @ApiPropertyOptional({ example: 'Ravi Kumar' })
-  @ValidateIf((o: CreateVillagePlayerDto) => !o.self || o.displayName !== undefined)
+  @ValidateIf((o: CreateVillagePlayerDto) => (!o.self && !o.memberUserId) || o.displayName !== undefined)
   @Transform(trim)
   @IsString()
   @Length(2, 100)

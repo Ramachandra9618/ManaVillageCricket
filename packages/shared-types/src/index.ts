@@ -203,6 +203,8 @@ export interface MemberDto {
   decidedAt: ISODate | null;
   requestMessage?: string | null;
   decisionNote?: string | null;
+  /** Their player profile in this village, if they have one (member lists). */
+  playerId?: string | null;
 }
 
 export interface VillageAdminDto {

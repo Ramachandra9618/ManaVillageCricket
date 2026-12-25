@@ -1,10 +1,11 @@
 'use client';
 
 import type { AccessRequestDto, MemberDto, Paged, VillageAdminDto, VillageDetail } from '@mvc/shared-types';
+import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { Alert, ErrorText, fmtDate, Pager, RoleBadge } from '@/components/ui';
 import { toVillagePayload, VillageFields, villageFormValues, VillageFormValues } from '@/components/VillageFields';
-import { api, errorMessage } from '@/lib/api';
+import { api, ApiError, errorMessage } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { ResetPinButton } from '@/components/ResetPin';
 
@@ -76,6 +77,24 @@ function MemberList({ village, status, onChanged }: { village: VillageDetail; st
     }
   }
 
+  async function addAsPlayer(m: MemberDto, confirmNotDuplicate = false) {
+    setError(null);
+    try {
+      await api(`villages/${village.id}/players`, { method: 'POST', body: { memberUserId: m.user.id, ...(confirmNotDuplicate ? { confirmNotDuplicate } : {}) } });
+      await load();
+      await onChanged();
+    } catch (e) {
+      if (e instanceof ApiError && e.code === 'PLAYER_POSSIBLE_DUPLICATE') {
+        const names = ((e.details as { candidates?: Array<{ player: { displayName: string } }> })?.candidates ?? []).map((c) => c.player.displayName).join(', ');
+        if (confirm(`Players with similar names are already in ${village.name}: ${names}.\n\nIf one of them is ${m.user.displayName}, cancel and ask an admin to link it instead. Add ${m.user.displayName} as a new player?`)) {
+          return addAsPlayer(m, true);
+        }
+        return;
+      }
+      setError(errorMessage(e));
+    }
+  }
+
   return (
     <div className="stack">
       {status === 'APPROVED' && (
@@ -93,7 +112,12 @@ function MemberList({ village, status, onChanged }: { village: VillageDetail; st
           {data.items.map((m) => (
             <li key={m.membershipId} className="row spread">
               <div>
-                <strong>{m.user.displayName}</strong> <RoleBadge role={m.adminRole} />
+                <strong>{m.user.displayName}</strong> <RoleBadge role={m.adminRole} />{' '}
+                {m.playerId && (
+                  <Link href={`/players/${m.playerId}`} className="badge badge-ok">
+                    Player
+                  </Link>
+                )}
                 <div className="muted small">
                   {status === 'PENDING' ? `Requested ${fmtDate(m.requestedAt)}` : `Since ${fmtDate(m.decidedAt ?? m.requestedAt)}`}
                 </div>
@@ -109,6 +133,11 @@ function MemberList({ village, status, onChanged }: { village: VillageDetail; st
                       Reject
                     </button>
                   </>
+                )}
+                {effective === 'APPROVED' && !m.playerId && (
+                  <button className="btn btn-small" aria-label={`Add ${m.user.displayName} as a player`} onClick={() => addAsPlayer(m)}>
+                    Add as player
+                  </button>
                 )}
                 {effective === 'APPROVED' && m.user.id !== me?.user.id && <ResetPinButton path={`villages/${village.id}/members/${m.user.id}/pin-reset`} name={m.user.displayName} />}
                 {effective === 'APPROVED' && !m.adminRole && (

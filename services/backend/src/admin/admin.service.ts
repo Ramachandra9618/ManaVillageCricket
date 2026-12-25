@@ -7,7 +7,7 @@ import { TokenService } from '../auth/token.service';
 import { AppException, ErrorCode } from '../common/app-exception';
 import type { AuthContext, RequestMeta } from '../common/auth-context';
 import { User } from '../entities/user.entities';
-import { AuditLog, Village, VillageAdmin, VillageDuplicateCandidate } from '../entities/village.entities';
+import { AuditLog, Village, VillageAdmin, VillageDuplicateCandidate, VillageMember } from '../entities/village.entities';
 import { RbacService } from '../rbac/rbac.service';
 import { toAdminUserDto } from '../users/user.mapper';
 import { normalizeVillageName } from '../villages/identity/village-identity';
@@ -127,6 +127,33 @@ export class AdminService {
       await m.save(village);
       await this.audit.log({ actorUserId: auth.user.id, action: action === 'SUSPEND' ? 'VILLAGE_SUSPENDED' : 'VILLAGE_REACTIVATED', entityType: 'village', entityId: villageId, metadata: { from, reason }, meta }, m);
       return toVillageDetail(village);
+    });
+  }
+
+  /**
+   * Puts a user into a village as an approved member (for people who signed up but never joined one).
+   * A pending request of theirs for that village is approved; otherwise a new approved membership is created.
+   */
+  async addUserToVillage(userId: string, villageId: string, auth: AuthContext, meta: RequestMeta) {
+    return this.dataSource.transaction(async (m) => {
+      const user = await m.getRepository(User).findOneBy({ id: userId });
+      if (!user) throw AppException.notFound('User');
+      if (user.status !== 'ACTIVE') throw AppException.conflict(ErrorCode.INVALID_STATE_TRANSITION, 'Reactivate this user first');
+      const village = await m.getRepository(Village).findOneBy({ id: villageId });
+      if (!village) throw AppException.notFound('Village');
+      if (!['ACTIVE', 'PENDING_REVIEW'].includes(village.status)) throw AppException.conflict(ErrorCode.VILLAGE_NOT_ACCEPTING_MEMBERS, `${village.name} is not accepting members`);
+      await m.query(`SELECT pg_advisory_xact_lock(hashtext($1))`, [`membership:${villageId}:${userId}`]);
+      const open = await m.getRepository(VillageMember).findOne({ where: { villageId, userId, status: In(['PENDING', 'APPROVED', 'SUSPENDED']) } });
+      if (open?.status === 'APPROVED') throw AppException.conflict(ErrorCode.MEMBERSHIP_EXISTS, `${user.fullName ?? 'This user'} is already a member of ${village.name}`);
+      if (open?.status === 'SUSPENDED') throw AppException.conflict(ErrorCode.MEMBERSHIP_EXISTS, `${user.fullName ?? 'This user'} is suspended in ${village.name}; reactivate them from the village's member list`);
+      const now = new Date();
+      const decision = { status: 'APPROVED' as const, decidedBy: auth.user.id, decidedAt: now, decisionNote: 'Added by a platform admin' };
+      const membership = open ? (await m.update(VillageMember, { id: open.id }, decision), open.id) : (await m.getRepository(VillageMember).save({ villageId, userId, requestMessage: null, ...decision })).id;
+      await this.audit.log(
+        { actorUserId: auth.user.id, action: 'VILLAGE_MEMBERSHIP_APPROVED', entityType: 'village', entityId: villageId, metadata: { membershipId: membership, memberUserId: userId, by: 'PLATFORM_ADMIN', hadPendingRequest: !!open }, meta },
+        m,
+      );
+      return { membershipId: membership, villageId, villageName: village.name };
     });
   }
 
