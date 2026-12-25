@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../theme.dart';
 import '../api/match_models.dart';
 import 'common.dart';
 
@@ -9,17 +10,17 @@ String formatMatchTime(DateTime? d) => d == null ? '' : DateFormat('EEE, d MMM y
 Color matchStatusColor(String status) {
   switch (status) {
     case 'LIVE':
-      return Colors.red;
+      return Brand.accent;
     case 'DRAFT':
     case 'INTERRUPTED':
-      return Colors.orange;
+      return Brand.warn;
     case 'SCHEDULED':
     case 'TOSS_COMPLETED':
-      return Colors.blue;
+      return Brand.info;
     case 'COMPLETED':
-      return Colors.green;
+      return Brand.ok;
     default:
-      return Colors.grey;
+      return Brand.muted;
   }
 }
 

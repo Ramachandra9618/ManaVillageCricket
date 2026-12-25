@@ -7,9 +7,18 @@ import '../api/match_repositories.dart';
 import '../api/models.dart';
 import '../api/repositories.dart';
 import '../state/session.dart';
+import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/match_widgets.dart';
 import 'notifications_screen.dart';
+
+/// Light-outlined button on the pitch banner, like the website hero's secondary buttons.
+final _onPitchButton = OutlinedButton.styleFrom(
+  foregroundColor: Brand.onPitch,
+  backgroundColor: Colors.white.withValues(alpha: 0.06),
+  side: BorderSide(color: Colors.white.withValues(alpha: 0.35)),
+  minimumSize: const Size(0, 46),
+);
 
 /// Home dashboard: the user's villages and quick actions.
 class HomeScreen extends StatefulWidget {
@@ -74,7 +83,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         leading: const Icon(Icons.groups),
                         title: Text(t.name),
                         subtitle: Text('${t.villageName} · ${t.playerCount} player${t.playerCount == 1 ? '' : 's'}${t.captain != null ? ' · Captain: ${t.captain!.displayName}' : ''}'),
-                        trailing: t.isOwner == true ? const StatusChip('Owner', color: Colors.blue) : null,
+                        trailing: t.isOwner == true ? const StatusChip('Owner', color: Brand.gold) : null,
                         onTap: () => _open('/teams/${t.id}'),
                       ),
                     ))
@@ -130,12 +139,23 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     final me = context.watch<SessionController>().me;
     final firstName = (me?.user.fullName ?? '').split(' ').first;
+    final section = Theme.of(context).textTheme.titleMedium?.copyWith(fontSize: 17, fontWeight: FontWeight.w800);
+    Widget heading(String text) => Padding(padding: const EdgeInsets.only(top: 22, bottom: 6), child: Text(text, style: section));
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Mana Village Cricket'),
+        titleSpacing: 16,
+        title: const Row(children: [
+          BallLogo(size: 28),
+          SizedBox(width: 10),
+          Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+            Text('Mana Village Cricket', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: Brand.onPitch)),
+            Text('EVERY VILLAGE. EVERY MATCH.', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w700, letterSpacing: 1, color: Brand.onPitchMuted)),
+          ]),
+        ]),
         actions: [NotificationBell(key: _bell), IconButton(tooltip: 'Profile & settings', icon: const Icon(Icons.account_circle), onPressed: () => context.push('/profile'))],
       ),
       floatingActionButton: FloatingActionButton.extended(
+        backgroundColor: Brand.pitch700,
         icon: const Icon(Icons.add_location_alt),
         label: const Text('Register village'),
         onPressed: () async {
@@ -146,57 +166,67 @@ class _HomeScreenState extends State<HomeScreen> {
       body: RefreshIndicator(
         onRefresh: _reload,
         child: ListView(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
           children: [
-            Text('Namaste${firstName.isEmpty ? '' : ', $firstName'}', style: Theme.of(context).textTheme.headlineSmall),
-            const SizedBox(height: 12),
-            Row(children: [
-              Expanded(
-                child: OutlinedButton.icon(
-                  icon: const Icon(Icons.search),
-                  label: const Text('Find a village'),
-                  onPressed: () async {
-                    await context.push('/villages');
-                    _reload();
-                  },
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: OutlinedButton.icon(
-                  key: const Key('homeLeaderboards'),
-                  icon: const Icon(Icons.leaderboard),
-                  label: const Text('Leaderboards'),
-                  onPressed: () => context.push('/leaderboards'),
-                ),
-              ),
-            ]),
-            const SizedBox(height: 20),
-            Text('Matches', style: Theme.of(context).textTheme.titleMedium),
-            const SizedBox(height: 8),
-            Row(children: [
-              Expanded(
-                child: OutlinedButton.icon(
-                  key: const Key('homeMatches'),
-                  icon: const Icon(Icons.sports_cricket),
-                  label: const Text('All matches'),
-                  onPressed: () => _open('/matches'),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: FilledButton.icon(
-                  key: const Key('homeCreateMatch'),
-                  style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
-                  icon: const Icon(Icons.add),
-                  label: const Text('Create match'),
-                  onPressed: () => _open('/matches/new'),
-                ),
-              ),
-            ]),
+            PitchBanner(
+              borderRadius: BorderRadius.circular(16),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const Text('VILLAGE CRICKET, ORGANISED', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1.2, color: Brand.highlight)),
+                const SizedBox(height: 6),
+                Text('Namaste${firstName.isEmpty ? '' : ', $firstName'}', style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: Colors.white, letterSpacing: -0.4)),
+                const SizedBox(height: 4),
+                const Text('Your matches, villages and teams in one place.', style: TextStyle(color: Brand.onPitchMuted, fontSize: 14)),
+                const SizedBox(height: 16),
+                Row(children: [
+                  Expanded(
+                    child: FilledButton.icon(
+                      key: const Key('homeCreateMatch'),
+                      style: FilledButton.styleFrom(backgroundColor: Brand.accent, foregroundColor: Colors.white, minimumSize: const Size(0, 46)),
+                      icon: const Icon(Icons.add),
+                      label: const Text('Create match'),
+                      onPressed: () => _open('/matches/new'),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      key: const Key('homeMatches'),
+                      style: _onPitchButton,
+                      icon: const Icon(Icons.sports_cricket),
+                      label: const Text('All matches'),
+                      onPressed: () => _open('/matches'),
+                    ),
+                  ),
+                ]),
+                const SizedBox(height: 10),
+                Row(children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      style: _onPitchButton,
+                      icon: const Icon(Icons.search),
+                      label: const Text('Find a village'),
+                      onPressed: () async {
+                        await context.push('/villages');
+                        _reload();
+                      },
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      key: const Key('homeLeaderboards'),
+                      style: _onPitchButton,
+                      icon: const Icon(Icons.emoji_events_outlined),
+                      label: const Text('Leaderboards'),
+                      onPressed: () => context.push('/leaderboards'),
+                    ),
+                  ),
+                ]),
+              ]),
+            ),
+            heading('Upcoming matches'),
             _myMatches(),
-            const SizedBox(height: 20),
-            Text('My villages', style: Theme.of(context).textTheme.titleMedium),
+            heading('My villages'),
             FutureBuilder<List<MyVillage>>(
               future: _future,
               builder: (context, snap) {
@@ -231,11 +261,9 @@ class _HomeScreenState extends State<HomeScreen> {
                 );
               },
             ),
-            const SizedBox(height: 20),
-            Text('My teams', style: Theme.of(context).textTheme.titleMedium),
+            heading('My teams'),
             _myTeams(),
-            const SizedBox(height: 20),
-            Text('My player profiles', style: Theme.of(context).textTheme.titleMedium),
+            heading('My player profiles'),
             _myPlayers(),
           ],
         ),

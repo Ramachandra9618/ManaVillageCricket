@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import '../theme.dart';
 import '../api/stats_models.dart';
 import '../api/stats_repository.dart';
 import 'common.dart';
@@ -83,11 +84,11 @@ class StatCard extends StatelessWidget {
 Color outcomeColor(String outcome) {
   switch (outcome) {
     case 'W':
-      return Colors.green;
+      return Brand.ok;
     case 'L':
-      return Colors.red;
+      return Brand.accent;
     default:
-      return Colors.grey;
+      return Brand.muted;
   }
 }
 

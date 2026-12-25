@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import '../theme.dart';
 import '../api/models.dart';
 import '../api/repositories.dart';
 import '../widgets/common.dart';
@@ -93,8 +94,8 @@ class _PlayerProfileScreenState extends State<PlayerProfileScreen> {
             const SizedBox(height: 8),
             Wrap(spacing: 6, children: [
               StatusChip(p.roleLabel, key: const Key('playerRoleChip'), color: Theme.of(context).colorScheme.primary),
-              if (p.status == 'INACTIVE') const StatusChip('Inactive', color: Colors.grey),
-              if (p.viewer?.isSelf == true) const StatusChip('You', color: Colors.blue),
+              if (p.status == 'INACTIVE') const StatusChip('Inactive', color: Brand.muted),
+              if (p.viewer?.isSelf == true) const StatusChip('You', color: Brand.ok),
             ]),
             ErrorBanner(_error),
             Card(

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import '../theme.dart';
 import '../api/models.dart';
 import '../api/repositories.dart';
 import '../state/session.dart';
@@ -148,9 +149,9 @@ class _TeamDetailsScreenState extends State<TeamDetailsScreen> {
             ),
             const SizedBox(height: 8),
             Wrap(spacing: 6, children: [
-              if (t.status == 'INACTIVE') const StatusChip('Inactive', color: Colors.grey),
-              if (t.viewer?.isOwner == true) const StatusChip('You own this team', color: Colors.blue),
-              if (canManage && t.viewer?.isOwner != true) const StatusChip('You can manage', color: Colors.blue),
+              if (t.status == 'INACTIVE') const StatusChip('Inactive', color: Brand.muted),
+              if (t.viewer?.isOwner == true) const StatusChip('You own this team', color: Brand.gold),
+              if (canManage && t.viewer?.isOwner != true) const StatusChip('You can manage', color: Brand.ok),
             ]),
             ErrorBanner(_error),
             Card(

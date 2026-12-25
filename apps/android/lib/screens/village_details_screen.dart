@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import '../theme.dart';
 import '../api/models.dart';
 import '../api/repositories.dart';
 import '../state/session.dart';
@@ -144,7 +145,7 @@ class _VillageDetailsScreenState extends State<VillageDetailsScreen> {
                 leading: const Icon(Icons.groups),
                 title: Text(t.name),
                 subtitle: Text('${t.playerCount} player${t.playerCount == 1 ? '' : 's'}${t.captain != null ? ' · Captain: ${t.captain!.displayName}' : ''}'),
-                trailing: t.status == 'INACTIVE' ? const StatusChip('Inactive', color: Colors.grey) : const Icon(Icons.chevron_right),
+                trailing: t.status == 'INACTIVE' ? const StatusChip('Inactive', color: Brand.muted) : const Icon(Icons.chevron_right),
                 onTap: () => _go('/teams/${t.id}'),
               ),
             )),

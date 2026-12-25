@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import '../api/api_client.dart';
 import '../api/repositories.dart';
 import '../state/session.dart';
+import '../theme.dart';
 import '../widgets/common.dart';
 
 enum _Mode { pin, signUp, forgot, otp }
@@ -200,12 +201,34 @@ class _LoginScreenState extends State<LoginScreen> {
         child: ListView(
           padding: const EdgeInsets.all(20),
           children: [
-            const Icon(Icons.sports_cricket, size: 56),
-            const SizedBox(height: 12),
-            Text('Enter your mobile number', style: Theme.of(context).textTheme.titleLarge, textAlign: TextAlign.center),
-            const SizedBox(height: 8),
-            Text(hint, textAlign: TextAlign.center),
-            const SizedBox(height: 24),
+            if (pinMode) ...[
+              PitchBanner(
+                borderRadius: BorderRadius.circular(18),
+                padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),
+                child: Row(children: [
+                  const BallLogo(size: 52),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      const Text('Mana Village Cricket', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: Colors.white, letterSpacing: -0.3)),
+                      const SizedBox(height: 2),
+                      RichText(
+                        text: const TextSpan(style: TextStyle(fontSize: 14, color: Brand.onPitchMuted), children: [
+                          TextSpan(text: 'Cricket for every '),
+                          TextSpan(text: 'village', style: TextStyle(color: Brand.highlight, fontWeight: FontWeight.w800)),
+                          TextSpan(text: '.'),
+                        ]),
+                      ),
+                    ]),
+                  ),
+                ]),
+              ),
+              const SizedBox(height: 24),
+            ],
+            Text('Enter your mobile number', style: Theme.of(context).textTheme.titleLarge, textAlign: pinMode ? TextAlign.start : TextAlign.center),
+            const SizedBox(height: 6),
+            Text(hint, textAlign: pinMode ? TextAlign.start : TextAlign.center, style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
+            const SizedBox(height: 20),
             Form(
               key: _form,
               child: Column(

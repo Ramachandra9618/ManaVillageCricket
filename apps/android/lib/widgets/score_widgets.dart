@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../theme.dart';
 import '../api/scoring_models.dart';
 
 String _rate(double? r) => r == null ? '-' : r.toStringAsFixed(2);
@@ -21,9 +22,9 @@ class BallChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final (bg, fg) = ball.isWicket
-        ? (Colors.red.shade700, Colors.white)
+        ? (Brand.accent, Colors.white)
         : ball.isBoundary
-            ? (Colors.green.shade700, Colors.white)
+            ? (Brand.pitch700, Colors.white)
             : !ball.isLegal
                 ? (scheme.tertiaryContainer, scheme.onTertiaryContainer)
                 : (scheme.surfaceContainerHighest, scheme.onSurface);
