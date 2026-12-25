@@ -15,6 +15,13 @@ import { toVillageDetail, toVillageSummary } from '../villages/village.mapper';
 import { VillagesService } from '../villages/villages.service';
 import { AdminUsersQueryDto, AdminVillagesQueryDto, AuditLogsQueryDto } from './dto/admin.dto';
 
+/** (user_id, village_id) for every village a user owns, administers or is an approved member of; rejected duplicates excluded. */
+const USER_VILLAGES_SQL = `
+  SELECT x.user_id, x.village_id FROM (
+    SELECT user_id, village_id FROM village_admins WHERE revoked_at IS NULL
+    UNION SELECT user_id, village_id FROM village_members WHERE status = 'APPROVED'
+  ) x JOIN villages vv ON vv.id = x.village_id AND vv.status <> 'REJECTED_DUPLICATE'`;
+
 @Injectable()
 export class AdminService {
   constructor(
@@ -67,9 +74,14 @@ export class AdminService {
       if (phone) qb.andWhere('u.phone_e164 = :phone', { phone });
       else qb.andWhere('u.full_name ILIKE :name', { name: `%${query.q.replace(/[%_\\]/g, (c) => `\\${c}`)}%` });
     }
+    if (query.village) qb.andWhere(`${query.village === 'NONE' ? 'NOT ' : ''}EXISTS (SELECT 1 FROM (${USER_VILLAGES_SQL}) uv WHERE uv.user_id = u.id)`);
     const [rows, total] = await qb.orderBy('u.created_at', 'DESC').skip((query.page - 1) * query.limit).take(query.limit).getManyAndCount();
     const roles = await Promise.all(rows.map((u) => this.rbac.platformRoles(u.id)));
-    return { items: rows.map((u, i) => toAdminUserDto(u, roles[i])), total, page: query.page, limit: query.limit };
+    const villageRows: Array<{ user_id: string; name: string }> = rows.length
+      ? await this.dataSource.query(`SELECT uv.user_id, v.name FROM (${USER_VILLAGES_SQL}) uv JOIN villages v ON v.id = uv.village_id WHERE uv.user_id = ANY($1) ORDER BY v.name`, [rows.map((u) => u.id)])
+      : [];
+    const villagesOf = (id: string) => villageRows.filter((r) => r.user_id === id).map((r) => r.name);
+    return { items: rows.map((u, i) => ({ ...toAdminUserDto(u, roles[i]), villages: villagesOf(u.id) })), total, page: query.page, limit: query.limit };
   }
 
   async setUserStatus(userId: string, status: 'ACTIVE' | 'SUSPENDED', reason: string, auth: AuthContext, meta: RequestMeta) {

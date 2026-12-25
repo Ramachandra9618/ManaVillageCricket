@@ -121,6 +121,25 @@ describe('Platform Admin (integration)', () => {
       expect(JSON.stringify(res.body)).not.toContain(user.phone);
     });
 
+    it('lists each user’s villages and filters people who are in no village', async () => {
+      await login(ctx, { name: 'Newcomer Only' });
+      const all = await ctx.http.get(`${API}/admin/users`).query({ limit: 50 }).set(admin.auth).expect(200);
+      const byName = (n: string) => all.body.items.find((u: { fullName: string }) => u.fullName === n);
+      expect(byName('Ravi Kumar').villages).toContain('Rampur');
+      expect(byName('Newcomer Only').villages).toEqual([]);
+      expect(byName('Newcomer Only').createdAt).toBeTruthy();
+
+      const names = async (village: string) =>
+        (await ctx.http.get(`${API}/admin/users`).query({ village, limit: 50 }).set(admin.auth).expect(200)).body.items.map((u: { fullName: string }) => u.fullName);
+      const none = await names('NONE');
+      expect(none).toEqual(expect.arrayContaining(['Newcomer Only', 'Platform Admin']));
+      expect(none).not.toContain('Ravi Kumar');
+      const any = await names('ANY');
+      expect(any).toContain('Ravi Kumar');
+      expect(any).not.toContain('Newcomer Only');
+      await ctx.http.get(`${API}/admin/users`).query({ village: 'MAYBE' }).set(admin.auth).expect(400);
+    });
+
     it('suspending a user revokes sessions and blocks login; reactivation restores access', async () => {
       const victim = await login(ctx, { name: 'Bad Actor' });
       await ctx.http.patch(`${API}/admin/users/${admin.id}/status`).set(admin.auth).send({ status: 'SUSPENDED', reason: 'self test' }).expect(403);

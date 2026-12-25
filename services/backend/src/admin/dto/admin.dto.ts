@@ -13,6 +13,10 @@ export class AdminUsersQueryDto extends PaginationQueryDto {
   @ApiPropertyOptional({ enum: ['ACTIVE', 'SUSPENDED', 'DEACTIVATED'] })
   @IsOptional() @IsIn(['ACTIVE', 'SUSPENDED', 'DEACTIVATED'])
   status?: 'ACTIVE' | 'SUSPENDED' | 'DEACTIVATED';
+
+  @ApiPropertyOptional({ enum: ['NONE', 'ANY'], description: 'NONE: owns, admins or belongs to no village' })
+  @IsOptional() @IsIn(['NONE', 'ANY'])
+  village?: 'NONE' | 'ANY';
 }
 
 export class AdminUserStatusDto {

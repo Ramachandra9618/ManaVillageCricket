@@ -249,6 +249,8 @@ export interface AdminUserDto {
   roles: string[];
   createdAt: ISODate;
   lastLoginAt: ISODate | null;
+  /** Names of the villages they own, administer or belong to (in the admin user list). */
+  villages?: string[];
 }
 
 export interface VillageReviewItem {
